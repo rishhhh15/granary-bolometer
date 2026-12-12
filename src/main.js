@@ -12,6 +12,7 @@ import { formatChuteTargetFlow } from './systems/chute-allocation.js';
 import { getChuteFlowStatus } from './chute-presentation.js';
 import { createLevelRuntime } from './level-runtime.js';
 import { getNearestOperatorInteraction } from './systems/operator-interaction.js';
+import { AudioFeedbackSystem } from './systems/audio-feedback.js';
 import {
   getMenuActionsForState,
   getMenuScreen,
@@ -26,6 +27,8 @@ function initializeGame() {
   const menuOverlay = document.querySelector('#menu-overlay');
   if (!menuOverlay) throw new Error('Required menu overlay #menu-overlay was not found.');
   const facilityStatus = document.querySelector('#facility-status');
+  const audioToggle = document.querySelector('#audio-toggle');
+  const audioStatus = document.querySelector('#audio-status');
   const arrayStatus = document.querySelector('#array-status');
   const menuButtons = {
     start: document.querySelector('#menu-action-start'),
@@ -82,7 +85,7 @@ function initializeGame() {
       track: document.querySelector('#south-chute-track'),
     },
   };
-  if (!facilityStatus || !arrayStatus || !levelSelectorWrap || !levelSelector
+  if (!facilityStatus || !audioToggle || !audioStatus || !arrayStatus || !levelSelectorWrap || !levelSelector
     || !sensorStatus || !sensorIndicator
     || !localScan || !localScanMeter || !heatMapValue || !heatMapMeter
     || !overlayKicker || !overlayTitle || !overlayBody
@@ -97,6 +100,7 @@ function initializeGame() {
     throw new Error('Required game HUD elements are missing.');
   }
 
+  const audio = new AudioFeedbackSystem();
   const reducedMotionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
   const renderer = new CanvasRenderer(canvas, { debugGrid: false });
   const input = new InputController(canvas);
@@ -109,6 +113,8 @@ function initializeGame() {
   let hoppers;
   let levelObjectiveEvaluator;
   let levelTimer;
+  let lastDetectedSourceCount = 0;
+  let lastBalancingComplete = false;
   function initializeLevelSystems(level) {
     activeLevel = level;
     const runtime = createLevelRuntime(level, {
@@ -124,6 +130,8 @@ function initializeGame() {
       timer: levelTimer,
     } = runtime);
     levelSelector.value = level.id;
+    lastDetectedSourceCount = 0;
+    lastBalancingComplete = false;
   }
   initializeLevelSystems(LEVEL_01);
   const handleReducedMotionChange = (event) => {
@@ -138,6 +146,55 @@ function initializeGame() {
   let wasRestartDown = false;
   let wasInteractDown = false;
   let menuController;
+  let audioActivationInProgress = false;
+
+  function renderAudioControl() {
+    const audioState = audio.getState();
+    audioToggle.disabled = !audioState.supported;
+    audioToggle.setAttribute('aria-pressed', String(audioState.supported && !audioState.muted));
+    audioToggle.setAttribute(
+      'aria-label',
+      audioState.supported
+        ? `${audioState.muted ? 'Unmute' : 'Mute'} sound effects`
+        : 'Sound effects unavailable',
+    );
+    audioToggle.textContent = audioState.supported
+      ? audioState.muted ? 'SFX OFF' : 'SFX ON'
+      : 'SFX N/A';
+    if (!audioState.supported) {
+      audioStatus.textContent = 'Audio feedback is not supported by this browser.';
+    }
+  }
+
+  function activateAudioFromGesture() {
+    const audioState = audio.getState();
+    if (!audioState.supported || audioState.muted || audioState.ready
+      || audioActivationInProgress) return;
+
+    audioActivationInProgress = true;
+    audio.unlock()
+      .then((ready) => {
+        if (ready && !audio.getState().muted) {
+          audioStatus.textContent = 'Sound effects are ready.';
+        }
+      })
+      .catch((error) => {
+        audioStatus.textContent = 'Sound effects could not start. Toggle sound off and on to retry.';
+        console.warn('Granary Bolometer audio feedback could not be activated:', error);
+      })
+      .finally(() => {
+        audioActivationInProgress = false;
+      });
+  }
+
+  function handleAudioToggle() {
+    const muted = audio.toggleMuted();
+    renderAudioControl();
+    audioStatus.textContent = muted
+      ? 'Sound effects muted.'
+      : 'Sound effects enabled. Audio starts after this interaction.';
+    if (!muted) activateAudioFromGesture();
+  }
 
   function renderCurrentState() {
     const state = states.state;
@@ -152,6 +209,14 @@ function initializeGame() {
     });
     const balancingObjective = levelObjectives.objectives
       .find((objective) => objective.type === 'balancing');
+    if (sensor.mapping.detectedCount > lastDetectedSourceCount) {
+      audio.play('discovery');
+    }
+    lastDetectedSourceCount = sensor.mapping.detectedCount;
+    if (balancingObjective?.complete && !lastBalancingComplete) {
+      audio.play('chuteBalance');
+    }
+    lastBalancingComplete = balancingObjective?.complete === true;
     const isMenu = state === GAME_STATE.MENU;
     const isComplete = state === GAME_STATE.LEVEL_COMPLETE;
     const isPaused = state === GAME_STATE.PAUSED;
@@ -497,10 +562,11 @@ function initializeGame() {
           bolometer,
         });
         if (interaction?.type === 'hopper') {
-          hoppers.recover(
+          const recovered = hoppers.recover(
             interaction.target.id,
             grainSupply.getState().totalMovedTonnes,
           );
+          if (recovered) audio.play('hopperRecovery');
         } else if (interaction?.type === 'station') {
           player.deployToStation(interaction.target);
           bolometer.deployToStation(interaction.target.id);
@@ -567,7 +633,10 @@ function initializeGame() {
   observer?.observe(canvas);
   window.addEventListener('resize', resizeCanvas, { passive: true });
   document.addEventListener('visibilitychange', handleVisibilityChange);
-  states.subscribe((nextState) => {
+  const unsubscribeFromStates = states.subscribe((nextState) => {
+    if (nextState === GAME_STATE.LEVEL_COMPLETE) audio.play('levelComplete');
+    if (nextState === GAME_STATE.VICTORY) audio.play('victory');
+    if (nextState === GAME_STATE.GAME_OVER) audio.play('gameOver');
     renderCurrentState();
     focusStateAction(nextState);
   });
@@ -585,6 +654,10 @@ function initializeGame() {
   chuteHud.north.allocation.addEventListener('input', setNorthAllocation);
   chuteHud.south.allocation.addEventListener('input', setSouthAllocation);
   levelSelector.addEventListener('change', handleLevelSelectionChange);
+  audioToggle.addEventListener('click', handleAudioToggle);
+  document.addEventListener('pointerdown', activateAudioFromGesture, true);
+  document.addEventListener('keydown', activateAudioFromGesture, true);
+  renderAudioControl();
 
   resizeCanvas();
   startLoop();
@@ -624,9 +697,16 @@ function initializeGame() {
       chuteHud.north.allocation.removeEventListener('input', setNorthAllocation);
       chuteHud.south.allocation.removeEventListener('input', setSouthAllocation);
       levelSelector.removeEventListener('change', handleLevelSelectionChange);
+      audioToggle.removeEventListener('click', handleAudioToggle);
+      document.removeEventListener('pointerdown', activateAudioFromGesture, true);
+      document.removeEventListener('keydown', activateAudioFromGesture, true);
       window.removeEventListener('resize', resizeCanvas);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       reducedMotionPreference?.removeEventListener?.('change', handleReducedMotionChange);
+      unsubscribeFromStates();
+      audio.dispose().catch((error) => {
+        console.warn('Granary Bolometer audio feedback could not be disposed:', error);
+      });
       delete window.granaryEngine;
     },
   });

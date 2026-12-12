@@ -78,6 +78,19 @@ function createInputRig() {
     eventTarget.dispatchEvent(event);
   }
 
+  function dispatchPointer(type) {
+    const event = new Event(type, { cancelable: true });
+    for (const [name, value] of Object.entries({
+      button: 0,
+      clientX: 480,
+      clientY: 300,
+      pointerId: 1,
+    })) {
+      Object.defineProperty(event, name, { value });
+    }
+    canvas.dispatchEvent(event);
+  }
+
   return {
     input,
     press(code) {
@@ -85,6 +98,13 @@ function createInputRig() {
     },
     release(code) {
       dispatch('keyup', code);
+    },
+    tapPointer() {
+      dispatchPointer('pointerdown');
+      dispatchPointer('pointerup');
+    },
+    blur() {
+      eventTarget.dispatchEvent(new Event('blur'));
     },
     destroy() {
       input.destroy();
@@ -205,6 +225,24 @@ for (const [label, code] of [['Escape', 'Escape'], ['P', 'KeyP']]) {
     rig.destroy();
   });
 }
+
+test('quick discrete input taps survive between simulation frames and clear on blur', () => {
+  const rig = createInputRig();
+
+  rig.press('Escape');
+  rig.release('Escape');
+  assert.equal(rig.input.getState().actions.pause, true);
+  assert.equal(rig.input.getState().actions.pause, false);
+
+  rig.tapPointer();
+  assert.equal(rig.input.getState().actions.activate, true);
+  assert.equal(rig.input.getState().actions.activate, false);
+
+  rig.press('KeyE');
+  rig.blur();
+  assert.equal(rig.input.getState().actions.interact, false);
+  rig.destroy();
+});
 
 test('pause input only pauses PLAYING and leaves other states unchanged', () => {
   const states = new GameStateManager();

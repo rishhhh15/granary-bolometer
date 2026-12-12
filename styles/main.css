@@ -77,6 +77,12 @@ body::before {
 .status-light, .footer-bar__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px rgb(233 167 68 / 60%); }
 .topbar__separator { height: 13px; border-left: 1px solid var(--line); margin: 0 5px; }
 .topbar__build { color: var(--muted-dim); }
+.audio-toggle { min-height: 32px; padding: 5px 8px; border: 1px solid var(--line); background: #1a1f1b; color: var(--paper); font: 600 9px/1 var(--font-mono); letter-spacing: .08em; cursor: pointer; }
+.audio-toggle:hover:not(:disabled) { border-color: var(--amber-dim); color: var(--amber); }
+.audio-toggle[aria-pressed="false"] { color: var(--muted); }
+.audio-toggle:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
+.audio-toggle:disabled { color: var(--muted-dim); cursor: not-allowed; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 .intro { display: flex; align-items: end; justify-content: space-between; padding: 36px 0 28px; }
 .eyebrow { display: flex; align-items: center; gap: 9px; margin: 0 0 9px; color: var(--amber); font-size: 9px; letter-spacing: .16em; }
@@ -265,6 +271,7 @@ kbd { min-width: 20px; padding: 3px 4px 2px; border: 1px solid #444b43; border-b
 @media (max-width: 480px) {
   .app-shell { width: calc(100% - 24px); }
   .topbar__status { gap: 7px; font-size: 8px; }
+  .audio-toggle { min-height: 30px; padding: 5px 6px; font-size: 8px; }
   h1 { font-size: clamp(34px, 11vw, 45px); }
   .intro { padding: 24px 0 18px; }.eyebrow { font-size: 9px; letter-spacing: .1em; }
   .telemetry { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); }

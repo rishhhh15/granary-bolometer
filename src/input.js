@@ -16,6 +16,13 @@ const KEY_BINDINGS = Object.freeze({
 });
 
 const PREVENT_DEFAULT_CODES = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+const ONE_SHOT_ACTION_BY_CODE = new Map([
+  ['Space', 'activate'],
+  ['KeyR', 'restart'],
+  ['KeyE', 'interact'],
+  ['Escape', 'pause'],
+  ['KeyP', 'pause'],
+]);
 const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
 function isEditableTarget(target) {
@@ -36,6 +43,7 @@ export class InputController {
   #worldWidth;
   #worldHeight;
   #pressedCodes = new Set();
+  #pendingActionPresses = new Set();
   #aimSource = 'mouse';
   #pointer = { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT / 2, inside: false, primaryDown: false };
 
@@ -75,7 +83,11 @@ export class InputController {
 
   #onKeyDown = (event) => {
     if (!this.#canvasHasFocus(event) || isEditableTarget(event.target) || !isBoundCode(event.code)) return;
-    this.#pressedCodes.add(event.code);
+    if (!this.#pressedCodes.has(event.code)) {
+      this.#pressedCodes.add(event.code);
+      const action = ONE_SHOT_ACTION_BY_CODE.get(event.code);
+      if (action) this.#pendingActionPresses.add(action);
+    }
     if (KEY_BINDINGS.aimUp.includes(event.code)
       || KEY_BINDINGS.aimDown.includes(event.code)
       || KEY_BINDINGS.aimLeft.includes(event.code)
@@ -116,8 +128,16 @@ export class InputController {
   };
 
   #onPointerUp = (event) => {
+    const wasPrimaryDown = this.#pointer.primaryDown;
     this.#updatePointer(event);
-    if (event.button === 0 || event.type === 'pointercancel') this.#pointer.primaryDown = false;
+    if (event.button === 0 || event.type === 'pointercancel') {
+      this.#pointer.primaryDown = false;
+    }
+    if (event.type === 'pointercancel') {
+      this.#pendingActionPresses.delete('activate');
+    } else if (event.button === 0 && wasPrimaryDown) {
+      this.#pendingActionPresses.add('activate');
+    }
   };
 
   #onPointerLeave = (event) => {
@@ -139,11 +159,15 @@ export class InputController {
 
   #clearHeldInput() {
     this.#pressedCodes.clear();
+    this.#pendingActionPresses.clear();
     this.#pointer.primaryDown = false;
   }
 
   getState() {
     const isPressed = (action) => KEY_BINDINGS[action].some((code) => this.#pressedCodes.has(code));
+    const isActionPressed = (action) => (
+      isPressed(action) || this.#pendingActionPresses.has(action)
+    );
     let moveX = Number(isPressed('moveRight')) - Number(isPressed('moveLeft'));
     let moveY = Number(isPressed('moveDown')) - Number(isPressed('moveUp'));
     const magnitude = Math.hypot(moveX, moveY);
@@ -155,14 +179,14 @@ export class InputController {
     const aimX = Number(isPressed('aimRight')) - Number(isPressed('aimLeft'));
     const aimY = Number(isPressed('aimDown')) - Number(isPressed('aimUp'));
 
-    return {
+    const state = {
       movement: { x: moveX, y: moveY },
       aim: { x: aimX, y: aimY, source: this.#aimSource },
       actions: {
-        activate: isPressed('activate') || this.#pointer.primaryDown,
-        restart: isPressed('restart'),
-        interact: isPressed('interact'),
-        pause: isPressed('pause'),
+        activate: isActionPressed('activate') || this.#pointer.primaryDown,
+        restart: isActionPressed('restart'),
+        interact: isActionPressed('interact'),
+        pause: isActionPressed('pause'),
       },
       pointer: {
         x: this.#pointer.x,
@@ -171,6 +195,8 @@ export class InputController {
         primaryDown: this.#pointer.primaryDown,
       },
     };
+    this.#pendingActionPresses.clear();
+    return state;
   }
 
   destroy() {
