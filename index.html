@@ -62,7 +62,7 @@
           <div class="viewport-frame">
             <div class="viewport-frame__rail viewport-frame__rail--top" aria-hidden="true"><span>CAM 01</span><span>CHAMBER FEED</span><span>— —</span></div>
             <div class="viewport">
-              <canvas id="game-canvas" width="960" height="600" aria-label="Game view. The elevator chamber will appear here when the game engine is implemented." role="img">
+              <canvas id="game-canvas" width="960" height="600" aria-label="Rendered view of an empty terraced grain elevator chamber. Debug coordinate grid is enabled." role="img">
                 Your browser does not support the HTML canvas. The game view requires a canvas-capable browser.
               </canvas>
               <div class="canvas-overlay" aria-hidden="true">
@@ -76,7 +76,7 @@
                   <span class="viewport-message__kicker">OPERATOR MENU / SYSTEMS STANDBY</span>
                   <strong>TRAINING BAY 01</strong>
                   <span class="viewport-message__rule"></span>
-                  <span class="viewport-message__body">Game systems will initialize in a later phase</span>
+                  <span class="viewport-message__body">Static chamber preview · gameplay systems offline</span>
                 </div>
                 <div class="silo-silhouette" aria-hidden="true">
                   <span class="silo-silhouette__roof"></span>
@@ -158,5 +158,6 @@
         <span>© FIELD SYSTEMS <b>—</b> TRAINING INTERFACE</span>
       </footer>
     </main>
+    <script type="module" src="src/main.js"></script>
   </body>
 </html>

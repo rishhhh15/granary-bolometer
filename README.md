@@ -2,7 +2,7 @@
 
 G1129 is a planned 2D HTML5 Canvas arcade game. The player operates radiant bolometer sensors in terraced grain elevators, locating hidden heat sources in dark chambers while keeping grain moving through two competing output chutes.
 
-> **Project status:** Phase 01 (inspection and foundation). This repository currently contains project documentation only. No gameplay, interface, levels, or assets have been implemented.
+> **Project status:** Phase 03 (Canvas rendering engine). The HTML/CSS game interface and foundational Canvas renderer are in place. Gameplay mechanics and levels have not been implemented.
 
 ## Game concept
 
@@ -81,9 +81,9 @@ The final scheme should avoid conflicting actions, support keyboard use, and dis
 
 Each phase should be reviewed before starting the next. This roadmap describes intended work, not completed features.
 
-1. **Project inspection and foundation:** Inspect repository and history; document concept, architecture, states, systems, and roadmap. *(Current phase.)*
-2. **Requirements and acceptance criteria:** Resolve control, objective, failure, accessibility, and completion rules into testable requirements.
-3. **Runtime skeleton:** Add the HTML shell, responsive canvas host, CSS baseline, and JavaScript startup entry point.
+1. **Project inspection and foundation:** Inspect repository and history; document concept, architecture, states, systems, and roadmap. *(Complete.)*
+2. **Requirements and acceptance criteria:** Resolve control, objective, failure, accessibility, and completion rules into testable requirements. *(Foundation documented.)*
+3. **Runtime skeleton:** Add the HTML shell, responsive canvas host, CSS baseline, and JavaScript startup entry point. *(Complete: interface and Canvas rendering foundation; gameplay remains out of scope.)*
 4. **Game state and loop:** Implement the fixed-step or otherwise stable update loop and centralized menu/playing/paused/end-state transitions.
 5. **Input layer:** Add keyboard and pointer handling, focus behavior, and proposed control mapping.
 6. **Canvas renderer:** Establish coordinate spaces, scaling, draw ordering, and a readable dark-chamber visual baseline.
