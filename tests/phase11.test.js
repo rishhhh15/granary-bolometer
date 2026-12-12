@@ -8,6 +8,10 @@ import {
   validateSensorCalibration,
   validateSensorStations,
 } from '../src/systems/bolometer.js';
+import {
+  evaluateMappingObjective,
+  validateMappingObjective,
+} from '../src/systems/mapping-objective.js';
 
 test('Level 1 preserves the two heat sources and default calibration', () => {
   assert.equal(LEVEL_01.heatSources.length, 2);
@@ -108,4 +112,77 @@ test('default 0.32-second dwell still maps one heat source only after steady aim
 
   bolometer.reset(undefined, 'training-station-a');
   assert.equal(bolometer.getState().detectedCount, 0);
+});
+
+test('Level 1 exposes a validated map-all objective for every heat source', () => {
+  const bolometer = new BolometerSystem(LEVEL_01);
+  const state = bolometer.getState();
+  assert.equal(state.mappingObjective.id, 'training-map-all');
+  assert.equal(state.mappingObjective.type, 'map-all');
+  assert.equal(state.mappingObjective.requiredCount, 2);
+  assert.equal(state.mapping.requiredCount, 2);
+  assert.equal(state.mapping.detectedCount, 0);
+  assert.equal(state.mapping.complete, false);
+});
+
+test('mapping objective completion follows level configuration instead of sensor totals', () => {
+  const bolometer = new BolometerSystem(LEVEL_01);
+  const objective = bolometer.getState().mappingObjective;
+  const initial = evaluateMappingObjective(objective, []);
+  assert.deepEqual(initial, {
+    detectedCount: 0,
+    requiredCount: 2,
+    progress: 0,
+    complete: false,
+  });
+
+  const partial = evaluateMappingObjective(objective, ['heat-01']);
+  assert.equal(partial.complete, false);
+  assert.equal(partial.progress, 0.5);
+
+  const complete = evaluateMappingObjective(objective, ['heat-01', 'heat-02']);
+  assert.equal(complete.complete, true);
+  assert.equal(complete.progress, 1);
+});
+
+test('map-count objectives support future configurable targets', () => {
+  const objective = validateMappingObjective({
+    id: 'survey-two',
+    type: 'map-count',
+    title: 'SURVEY',
+    description: 'Map two of three sources',
+    targetSourceIds: ['heat-01', 'heat-02'],
+    requiredCount: 1,
+  }, LEVEL_01.heatSources);
+
+  assert.equal(evaluateMappingObjective(objective, ['heat-01']).complete, true);
+  assert.equal(
+    evaluateMappingObjective(objective, ['heat-01', 'heat-02']).progress,
+    1,
+  );
+  assert.equal(evaluateMappingObjective(objective, []).complete, false);
+});
+
+test('mapping objective validation rejects unknown or duplicate targets', () => {
+  assert.throws(
+    () => validateMappingObjective({
+      id: 'bad-target',
+      type: 'map-all',
+      title: 'BAD',
+      description: 'Bad target',
+      targetSourceIds: ['missing-source'],
+    }, LEVEL_01.heatSources),
+    /unknown heat source/,
+  );
+  assert.throws(
+    () => validateMappingObjective({
+      id: 'bad-count',
+      type: 'map-count',
+      title: 'BAD',
+      description: 'Bad count',
+      targetSourceIds: ['heat-01'],
+      requiredCount: 2,
+    }, LEVEL_01.heatSources),
+    /invalid required count/,
+  );
 });

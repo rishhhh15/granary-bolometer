@@ -2,7 +2,7 @@
 
 G1129 is a 2D HTML5 Canvas arcade game in development. The player operates radiant bolometer sensors in terraced grain elevators, locating hidden heat sources in dark chambers while keeping grain moving through two competing output chutes.
 
-> **Project status:** Phase 11 (level-specific sensor arrays). The Training Room teaches sensor aiming, requires a steady 0.32-second lock to map each of its two sources, shows live map progress and a clear completion/restart flow. It now includes a data-configured Training Station with deployment through E. Level 2 and grain-flow mechanics are not implemented.
+> **Project status:** Phase 12 (heat-mapping objectives). The Training Room teaches sensor aiming, requires a steady 0.32-second lock to map each of its two sources, and completes a validated data-driven `map-all` objective with live target progress and a clear completion/restart flow. Level-specific sensor stations remain active through E. Level 2 and grain-flow mechanics are not implemented.
 
 ## Game concept
 
@@ -59,7 +59,8 @@ State changes should be centralized so that pausing, restarting, and moving betw
 - **Player:** The operator moves within chamber bounds and carries the bolometer; restarting resets position and velocity.
 - **Radiant sensors:** The reusable bolometer rotates toward the mouse pointer or IJKL keyboard aim, emits a visible narrow scan cone, and has a configurable 440 logical-unit range.
 - **Heat sources:** The training setup has two data-driven hidden sources. A source must be within the 440-unit range and radius-aware alignment cone for 0.32 seconds before it is mapped; losing alignment resets incomplete scan progress, while mapped sources remain recorded.
-- **Bolometer alignment:** Live lock feedback turns cyan on a valid target, shows a reticle and mapped-source marker, and updates the thermal-map HUD. Detection progress is available to future level objectives through the system state.
+- **Bolometer alignment:** Live lock feedback turns cyan on a valid target, shows a reticle and mapped-source marker, and updates the thermal-map HUD. Detection progress is evaluated against a level-configured mapping objective.
+- **Heat-mapping objectives:** Levels define an objective id, title, description, completion label, objective type, and target sources. `map-all` requires every target source; `map-count` requires a configured number of targets. Validation prevents duplicate or unknown targets. Level 1 uses `map-all` for its two sources.
 - **Auger hopper hazards:** Hoppers can clog and disrupt supply flow. Track their operational/clogged state and provide understandable warning and recovery interactions once designed.
 - **Supply throughput:** Track grain entering and moving through the elevator so that hopper behavior and chute allocation have a shared, understandable flow model.
 - **Two output chutes:** Competing destinations that receive allocated supply. Level objectives should require balancing their throughput, with clear feedback about current and target flow.
@@ -99,7 +100,7 @@ Each phase should be reviewed before starting the next. This roadmap describes i
 9. **Level 1 Training Room:** Implement a playable first level with a map-all-sources objective, completion state, briefing, and instant restart. *(Complete: both configured sources must be detected; this hazard-free room has no failure trigger.)*
 10. **Level 1 gameplay polish and validation:** Improve acquisition feedback, objective clarity, completion/restart presentation, and detection/input reliability. *(Complete: 0.32-second stable-lock mapping, acquisition rings, persistent mapped markers, and Level 1 integration coverage.)*
 11. **Level-specific sensor arrays:** Add per-level sensor stations, deployment and calibration parameters. *(Complete: Level 1 defines one validated Training Station, E deploys it within interaction range, and the bolometer uses station-specific range, cone, dwell, and turn-rate calibration.)*
-12. **Heat mapping objectives:** Connect detected sources to level-specific mapping requirements and progression.
+12. **Heat mapping objectives:** Connect detected sources to level-specific mapping requirements and progression. *(Complete: validated `map-all` and `map-count` objective evaluation, Level 1 target configuration, objective HUD feedback, and objective-driven completion.)*
 13. **Grain supply simulation:** Model supply flow and measurable throughput across the elevator.
 14. **Auger hopper hazards:** Implement clog states, warnings, and player recovery interactions.
 15. **Competing output chutes:** Implement two destinations, allocation controls, and flow feedback.

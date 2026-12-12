@@ -22,9 +22,12 @@ function initializeGame() {
   const levelName = document.querySelector('#level-name');
   const levelStatus = document.querySelector('#level-status');
   const objectiveProgress = document.querySelector('#objective-progress');
+  const objectiveTitle = document.querySelector('#objective-title');
+  const objectiveDescription = document.querySelector('#objective-description');
   if (!sensorStatus || !sensorIndicator || !heatMapValue || !heatMapMeter
     || !overlayKicker || !overlayTitle || !overlayBody
-    || !levelName || !levelStatus || !objectiveProgress) {
+    || !levelName || !levelStatus || !objectiveProgress
+    || !objectiveTitle || !objectiveDescription) {
     throw new Error('Required bolometer HUD elements are missing.');
   }
 
@@ -49,9 +52,9 @@ function initializeGame() {
     menuOverlay.hidden = !isMenu && !isComplete;
     menuOverlay.classList.toggle('viewport-message--complete', isComplete);
     overlayKicker.textContent = isComplete ? `LEVEL 0${LEVEL_01.number} / COMPLETE` : `LEVEL 0${LEVEL_01.number} / ${LEVEL_01.name.toUpperCase()}`;
-    overlayTitle.textContent = isComplete ? 'TRAINING ROOM COMPLETE' : 'SPACE OR CLICK TO DEPLOY';
+    overlayTitle.textContent = isComplete ? sensor.mappingObjective.completionLabel.toUpperCase() : 'SPACE OR CLICK TO DEPLOY';
     overlayBody.textContent = isComplete
-      ? `${sensor.detectedCount}/${sensor.totalSources} heat sources mapped · R or Space to survey again`
+      ? `${sensor.mapping.detectedCount}/${sensor.mapping.requiredCount} targets mapped · R or Space to survey again`
       : 'Aim with mouse or IJKL · Hold steady on a heat source to map';
 
     levelName.textContent = `LEVEL 0${LEVEL_01.number} / ${LEVEL_01.name.toUpperCase()}`;
@@ -62,9 +65,11 @@ function initializeGame() {
         ? 'Ready for deployment'
         : `${activeStation?.label ?? 'SENSOR'} · ${sensor.range}U · ${sensor.calibration.coneHalfAngleDegrees}° / ${sensor.calibration.mapDwellSeconds}s`;
     objectiveProgress.classList.toggle('is-complete', isComplete);
+    objectiveTitle.textContent = sensor.mappingObjective.title;
+    objectiveDescription.textContent = sensor.mappingObjective.description;
     objectiveProgress.textContent = isComplete
-      ? `COMPLETE · ${sensor.detectedCount} / ${sensor.totalSources} SOURCES MAPPED`
-      : `${sensor.detectedCount} / ${sensor.totalSources} SOURCES MAPPED`;
+      ? `COMPLETE · ${sensor.mapping.detectedCount} / ${sensor.mapping.requiredCount} TARGETS MAPPED`
+      : `${sensor.mapping.detectedCount} / ${sensor.mapping.requiredCount} TARGETS MAPPED`;
 
     const statusText = state === GAME_STATE.MENU
       ? `${LEVEL_01.objective} · ready`
@@ -77,7 +82,7 @@ function initializeGame() {
           : state.replaceAll('_', ' ');
     if (sensorStatus.textContent !== statusText) sensorStatus.textContent = statusText;
 
-    const progressPercent = Math.round(sensor.progress * 100);
+    const progressPercent = Math.round(sensor.mapping.progress * 100);
     const progressText = String(progressPercent);
     if (heatMapValue.textContent !== progressText) heatMapValue.textContent = progressText;
     const meterWidth = `${progressPercent}%`;
@@ -146,7 +151,7 @@ function initializeGame() {
       }
       bolometer.update(deltaSeconds, controls, player.getSensorOrigin());
       const objective = bolometer.getState();
-      if (objective.totalSources > 0 && objective.detectedCount === objective.totalSources) {
+      if (objective.mapping.complete) {
         states.setState(GAME_STATE.LEVEL_COMPLETE);
       }
     }
@@ -212,7 +217,14 @@ function initializeGame() {
     getPlayerPosition() { return player.getPosition(); },
     getBolometerState() { return bolometer.getState(); },
     getSensorStations() { return bolometer.getStations(); },
-    getLevel() { return Object.freeze({ id: LEVEL_01.id, name: LEVEL_01.name, objective: LEVEL_01.objective }); },
+    getLevel() {
+      return Object.freeze({
+        id: LEVEL_01.id,
+        name: LEVEL_01.name,
+        objective: LEVEL_01.objective,
+        mappingObjective: { ...LEVEL_01.mappingObjective },
+      });
+    },
     setState(nextState) { return states.setState(nextState); },
     setDebugGrid(enabled) {
       renderer.debugGrid = Boolean(enabled);

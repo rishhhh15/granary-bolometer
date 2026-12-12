@@ -1,4 +1,8 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../renderer.js';
+import {
+  evaluateMappingObjective,
+  validateMappingObjective,
+} from './mapping-objective.js';
 
 export const TRAINING_HEAT_SOURCES = Object.freeze([
   Object.freeze({ id: 'heat-01', label: 'THERMAL POCKET 01', x: 316, y: 253, radius: 12 }),
@@ -143,8 +147,19 @@ export class BolometerSystem {
     range,
     sensorStations = [],
     defaultStationId = null,
+    mappingObjective = null,
   } = {}) {
     this.#sources = validateHeatSources(heatSources);
+    this.mappingObjective = validateMappingObjective(
+      mappingObjective ?? {
+        id: 'map-all-sources',
+        type: 'map-all',
+        title: 'HEAT MAPPING',
+        description: 'Map every hidden heat source',
+        targetSourceIds: heatSources.map((source) => source.id),
+      },
+      this.#sources,
+    );
     this.#stations = validateSensorStations(sensorStations);
     const legacyCalibration = validateSensorCalibration(
       range === undefined ? DEFAULT_SENSOR_CALIBRATION : { range },
@@ -290,6 +305,10 @@ export class BolometerSystem {
     const detectedSources = this.#sources
       .filter((source) => source.detected)
       .map(({ id, label, x, y }) => ({ id, label, x, y }));
+    const mapping = evaluateMappingObjective(
+      this.mappingObjective,
+      detectedSources.map((source) => source.id),
+    );
     const endpoint = this.getRayEndpoint();
     return {
       origin: { ...this.#origin },
@@ -301,6 +320,8 @@ export class BolometerSystem {
       activeStationId: this.#activeStationId,
       activeStation: this.getActiveStation(),
       availableStations: this.getStations(),
+      mappingObjective: { ...this.mappingObjective, targetSourceIds: [...this.mappingObjective.targetSourceIds] },
+      mapping,
       detectedCount: detectedSources.length,
       totalSources: this.#sources.length,
       progress: this.#sources.length ? detectedSources.length / this.#sources.length : 0,

@@ -7,6 +7,14 @@ export const LEVEL_01 = Object.freeze({
   name: 'Training Room',
   objective: 'Map every hidden heat source',
   heatSources: TRAINING_HEAT_SOURCES,
+  mappingObjective: Object.freeze({
+    id: 'training-map-all',
+    type: 'map-all',
+    title: 'THERMAL SURVEY',
+    description: 'Map every hidden heat source',
+    completionLabel: 'Training Room mapping complete',
+    targetSourceIds: Object.freeze(['heat-01', 'heat-02']),
+  }),
   defaultStationId: 'training-station-a',
   sensorStations: Object.freeze([
     Object.freeze({
