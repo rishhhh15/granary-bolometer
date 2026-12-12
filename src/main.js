@@ -1,6 +1,7 @@
 import { GAME_STATE, GameStateManager } from './game.js';
 import { InputController } from './input.js';
 import { CanvasRenderer, WORLD_HEIGHT, WORLD_WIDTH } from './renderer.js';
+import { Player } from './systems/player.js';
 
 const MAX_DELTA_SECONDS = 0.05;
 
@@ -11,10 +12,16 @@ function initializeGame() {
   const renderer = new CanvasRenderer(canvas, { debugGrid: false });
   const input = new InputController(canvas);
   const states = new GameStateManager();
+  const player = new Player();
   let animationFrame = 0;
   let previousTime = null;
   let autoPaused = false;
   let running = true;
+
+  function renderCurrentState() {
+    const actors = states.state === GAME_STATE.PLAYING ? [player] : [];
+    renderer.render(states.state, { actors });
+  }
 
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
@@ -22,13 +29,15 @@ function initializeGame() {
 
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
     renderer.resize(rect.width * pixelRatio, rect.height * pixelRatio);
-    renderer.render(states.state);
+    renderCurrentState();
   }
 
   function update(deltaSeconds) {
-    // Gameplay systems will receive the state and delta in later phases.
-    if (states.state !== GAME_STATE.PLAYING) return;
-    void deltaSeconds;
+    const controls = input.getState();
+    if (states.state === GAME_STATE.MENU && controls.actions.activate) {
+      states.setState(GAME_STATE.PLAYING);
+    }
+    if (states.state === GAME_STATE.PLAYING) player.update(deltaSeconds, controls.movement);
   }
 
   function frame(timestamp) {
@@ -40,7 +49,7 @@ function initializeGame() {
     previousTime = timestamp;
 
     update(deltaSeconds);
-    renderer.render(states.state);
+    renderCurrentState();
     animationFrame = window.requestAnimationFrame(frame);
   }
 
@@ -77,7 +86,7 @@ function initializeGame() {
   observer?.observe(canvas);
   window.addEventListener('resize', resizeCanvas, { passive: true });
   document.addEventListener('visibilitychange', handleVisibilityChange);
-  states.subscribe(() => renderer.render(states.state));
+  states.subscribe(renderCurrentState);
 
   resizeCanvas();
   startLoop();
@@ -88,10 +97,11 @@ function initializeGame() {
     get state() { return states.state; },
     get coordinateSystem() { return Object.freeze({ width: WORLD_WIDTH, height: WORLD_HEIGHT }); },
     getInputState() { return input.getState(); },
+    getPlayerPosition() { return player.getPosition(); },
     setState(nextState) { return states.setState(nextState); },
     setDebugGrid(enabled) {
       renderer.debugGrid = Boolean(enabled);
-      renderer.render(states.state);
+      renderCurrentState();
     },
     destroy() {
       running = false;
