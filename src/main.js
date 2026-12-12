@@ -42,6 +42,8 @@ function initializeGame() {
   };
   const sensorStatus = document.querySelector('#sensor-status');
   const sensorIndicator = document.querySelector('#sensor-status-indicator');
+  const localScan = document.querySelector('#local-scan');
+  const localScanMeter = document.querySelector('#local-scan-meter');
   const heatMapValue = document.querySelector('#heat-map-value');
   const heatMapMeter = document.querySelector('#heat-map-meter');
   const overlayKicker = document.querySelector('#menu-overlay-kicker');
@@ -77,7 +79,8 @@ function initializeGame() {
       track: document.querySelector('#south-chute-track'),
     },
   };
-  if (!facilityStatus || !arrayStatus || !sensorStatus || !sensorIndicator || !heatMapValue || !heatMapMeter
+  if (!facilityStatus || !arrayStatus || !sensorStatus || !sensorIndicator
+    || !localScan || !localScanMeter || !heatMapValue || !heatMapMeter
     || !overlayKicker || !overlayTitle || !overlayBody
     || !levelName || !levelStatus || !objectiveProgress
     || !objectiveTitle || !objectiveDescription || !balancingObjectiveStatus
@@ -118,6 +121,8 @@ function initializeGame() {
   function renderCurrentState() {
     const state = states.state;
     const sensor = bolometer.getState();
+    const detectedSourceIds = new Set(sensor.detectedSources.map((source) => source.id));
+    const hasUnmappedLock = sensor.lockedSourceIds.some((id) => !detectedSourceIds.has(id));
     const chuteStates = chuteAllocation.getState().chutes;
     const levelObjectives = levelObjectiveEvaluator.evaluate({
       mapping: sensor.mapping,
@@ -190,6 +195,16 @@ function initializeGame() {
           ? 'Survey paused · progress preserved'
           : state.replaceAll('_', ' ');
     if (sensorStatus.textContent !== statusText) sensorStatus.textContent = statusText;
+    const showLocalScan = state === GAME_STATE.PLAYING && hasUnmappedLock;
+    localScan.hidden = !showLocalScan;
+    const scanPercent = String(Math.round(sensor.scanProgress * 100));
+    const localScanWidth = `${scanPercent}%`;
+    if (localScan.getAttribute('aria-valuenow') !== scanPercent) {
+      localScan.setAttribute('aria-valuenow', scanPercent);
+    }
+    if (localScanMeter.style.width !== localScanWidth) {
+      localScanMeter.style.width = localScanWidth;
+    }
     const facilityStatusText = state === GAME_STATE.MENU
       ? 'FACILITY STANDBY'
       : state === GAME_STATE.PLAYING
@@ -284,7 +299,13 @@ function initializeGame() {
     const indicatorText = isMenu
       ? 'READY'
       : state === GAME_STATE.PLAYING
-        ? sensor.lockedSourceIds.length ? 'THERMAL LOCK' : 'SCANNING'
+        ? hasUnmappedLock
+          ? sensor.scanProgress > 0 ? 'SCANNING' : 'ALIGNMENT'
+          : sensor.lockedSourceIds.length
+            ? 'THERMAL LOCK'
+            : sensor.detectedCount > 0
+              ? 'SWEEP FOR MORE'
+              : 'ALIGN TO SEARCH'
         : isComplete ? 'MAP COMPLETE'
         : state === GAME_STATE.PAUSED ? 'STANDBY' : state.replaceAll('_', ' ');
     if (sensorIndicator.textContent !== indicatorText) sensorIndicator.textContent = indicatorText;

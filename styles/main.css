@@ -99,6 +99,10 @@ h1 span { color: var(--amber); }
 .telemetry__unit { padding-left: 4px; color: var(--muted-dim); font: 10px var(--font-mono); }
 .telemetry__mission strong { color: #c8c8b9; font: 600 17px/1 var(--font-ui); letter-spacing: .07em; }
 .telemetry__note { color: #9da69a; font-size: 11px; }
+.telemetry__scan { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; color: var(--amber-bright); font-size: 9px; letter-spacing: .08em; }
+.telemetry__scan[hidden] { display: none; }
+.telemetry__scan-track { display: block; height: 3px; overflow: hidden; background: #333a34; }
+.telemetry__scan-track span { display: block; width: 0; height: 100%; background: var(--amber-bright); transition: width 100ms linear; }
 .meter { height: 3px; margin-top: 2px; background: #333a34; }
 .meter span { display: block; width: 0; height: 100%; background: var(--cyan); }
 
@@ -117,13 +121,7 @@ h1 span { color: var(--amber); }
 #game-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; color: var(--muted); font: 12px var(--font-mono); }
 #game-canvas:focus { outline: none; }
 .canvas-overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: radial-gradient(ellipse at 50% 58%, rgb(77 92 68 / 17%), transparent 60%), repeating-linear-gradient(0deg, transparent 0 3px, rgb(0 0 0 / 8%) 4px); }
-.canvas-overlay::before { position: absolute; inset: 0; content: ''; opacity: .34; background: linear-gradient(90deg, transparent 49.9%, rgb(108 212 206 / 9%) 50%, transparent 50.1%), linear-gradient(transparent 49.9%, rgb(108 212 206 / 8%) 50%, transparent 50.1%); background-size: 100% 100%; }
 .scanline { position: absolute; z-index: 2; top: 0; bottom: 0; left: 50%; width: 1px; background: linear-gradient(transparent, rgb(108 212 206 / 30%), transparent); box-shadow: 0 0 14px rgb(108 212 206 / 25%); }
-.reticle { position: absolute; z-index: 2; top: 50%; left: 50%; width: 19px; height: 19px; border: 1px solid rgb(108 212 206 / 28%); transform: translate(-50%, -50%); }
-.reticle::before, .reticle::after { position: absolute; content: ''; background: rgb(108 212 206 / 40%); }
-.reticle::before { top: 8px; left: -5px; width: 27px; height: 1px; }
-.reticle::after { top: -5px; left: 8px; width: 1px; height: 27px; }
-.reticle--two { width: 37px; height: 37px; border-radius: 50%; border-style: dashed; border-color: rgb(108 212 206 / 14%); }
 .viewport-coordinate, .viewport-tag { position: absolute; z-index: 3; top: 14px; color: rgb(154 177 163 / 54%); font-size: 8px; line-height: 1.6; letter-spacing: .08em; }
 .viewport-coordinate { left: 15px; }
 .viewport-tag { top: 16px; right: 15px; color: var(--amber); }

@@ -10,7 +10,6 @@ export const TRAINING_HEAT_SOURCES = Object.freeze([
 ]);
 
 const DEFAULT_RANGE = 440;
-const CONE_HALF_ANGLE = 4 * Math.PI / 180;
 const MAP_DWELL_SECONDS = 0.32;
 const KEYBOARD_TURN_RATE = 3.6;
 const MOUSE_TURN_RATE = 8.5;
@@ -29,6 +28,13 @@ function clamp(value, min, max) {
 
 function shortestAngleDelta(from, to) {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from));
+}
+
+function getWorldUnitsPerCssPixel(ctx) {
+  const width = ctx.canvas?.getBoundingClientRect?.()?.width;
+  return Number.isFinite(width) && width > 0
+    ? WORLD_WIDTH / width
+    : 1;
 }
 
 function validateHeatSources(sources) {
@@ -269,15 +275,28 @@ export class BolometerSystem {
     if (this.#currentLocks.length) {
       const unmapped = this.#sources
         .filter((source) => this.#currentLocks.includes(source.id) && !source.detected);
-      if (unmapped.length) return `HOLD AIM STEADY TO MAP · ${this.#sources.filter((source) => source.detected).length}/${this.#sources.length} MAPPED`;
+      if (unmapped.length) {
+        const scanning = unmapped.some((source) => (this.#scanProgress.get(source.id) ?? 0) > 0);
+        const mappedCount = this.#sources.filter((source) => source.detected).length;
+        return scanning
+          ? `SCANNING · HOLD AIM STEADY TO MAP · ${mappedCount}/${this.#sources.length} MAPPED`
+          : `ALIGNMENT · HOLD AIM STEADY TO START SCAN · ${mappedCount}/${this.#sources.length} MAPPED`;
+      }
       const labels = this.#sources
         .filter((source) => this.#currentLocks.includes(source.id))
         .map((source) => source.label);
       return `THERMAL LOCK · ${labels.join(' / ')}`;
     }
     const discovered = this.#sources.filter((source) => source.detected).length;
-    if (discovered) return `${discovered}/${this.#sources.length} SOURCES MAPPED · SWEEP FOR MORE`;
-    return 'SCANNING · ALIGN BEAM WITH A HEAT SOURCE';
+    if (discovered) {
+      const progress = `${discovered}/${this.#sources.length} SOURCES MAPPED`;
+      return discovered < this.#sources.length ? `${progress} · SWEEP FOR MORE` : progress;
+    }
+    return 'SEARCHING · ALIGN BEAM WITH A HEAT SOURCE';
+  }
+
+  #getScanProgress() {
+    return Math.max(0, ...this.#currentLocks.map((id) => this.#scanProgress.get(id) ?? 0));
   }
 
   setReducedMotion(reducedMotion) {
@@ -338,7 +357,7 @@ export class BolometerSystem {
       detectedCount: detectedSources.length,
       totalSources: this.#sources.length,
       progress: this.#sources.length ? detectedSources.length / this.#sources.length : 0,
-      scanProgress: Math.max(0, ...this.#currentLocks.map((id) => this.#scanProgress.get(id) ?? 0)),
+      scanProgress: this.#getScanProgress(),
       lockedSourceIds: [...this.#currentLocks],
       detectedSources,
       feedback: this.getFeedback(),
@@ -438,11 +457,13 @@ export class BolometerSystem {
     const endpoint = this.getRayEndpoint();
     const locked = this.#currentLocks.length > 0;
     const beamColor = locked ? '108, 212, 206' : '233, 167, 68';
+    const visualScale = getWorldUnitsPerCssPixel(ctx);
     const directionX = Math.cos(this.angle);
     const directionY = Math.sin(this.angle);
     const endDistance = Math.hypot(endpoint.x - originX, endpoint.y - originY);
-    const coneLeft = this.#conePoint(this.angle - CONE_HALF_ANGLE, endDistance);
-    const coneRight = this.#conePoint(this.angle + CONE_HALF_ANGLE, endDistance);
+    const coneHalfAngle = this.calibration.coneHalfAngleDegrees * Math.PI / 180;
+    const coneLeft = this.#conePoint(this.angle - coneHalfAngle, endDistance);
+    const coneRight = this.#conePoint(this.angle + coneHalfAngle, endDistance);
 
     ctx.save();
     ctx.beginPath();
@@ -457,7 +478,7 @@ export class BolometerSystem {
     ctx.fill();
 
     ctx.strokeStyle = `rgba(${beamColor}, 0.76)`;
-    ctx.lineWidth = locked ? 2.4 : 1.5;
+    ctx.lineWidth = (locked ? 2.4 : 1.5) * visualScale;
     ctx.beginPath();
     ctx.moveTo(originX, originY);
     ctx.lineTo(endpoint.x, endpoint.y);
@@ -465,13 +486,23 @@ export class BolometerSystem {
 
     for (const source of this.#sources) {
       if (source.detected) {
-        this.#drawDetectedSource(ctx, source, locked && this.#currentLocks.includes(source.id));
+        this.#drawDetectedSource(
+          ctx,
+          source,
+          locked && this.#currentLocks.includes(source.id),
+          visualScale,
+        );
       } else if (this.#currentLocks.includes(source.id)) {
-        this.#drawScanProgress(ctx, source, this.#scanProgress.get(source.id) ?? 0);
+        this.#drawScanProgress(
+          ctx,
+          source,
+          this.#scanProgress.get(source.id) ?? 0,
+          visualScale,
+        );
       }
     }
 
-    this.#drawAimIndicator(ctx, beamColor);
+    this.#drawAimIndicator(ctx, beamColor, visualScale, endpoint);
     this.#drawSensorHardware(ctx, directionX, directionY);
     ctx.restore();
   }
@@ -483,41 +514,86 @@ export class BolometerSystem {
     };
   }
 
-  #drawDetectedSource(ctx, source, locked) {
+  #drawDetectedSource(ctx, source, locked, visualScale) {
     const color = locked ? '#8af0e7' : '#e8ad54';
     const pulse = this.#reducedMotion
       ? 1
       : 0.94 + (Math.sin(this.#elapsedSeconds * 5) + 1) * 0.08;
-    const glow = ctx.createRadialGradient(source.x, source.y, 2, source.x, source.y, 30);
+    const glowRadius = 30 * visualScale;
+    const glow = ctx.createRadialGradient(
+      source.x,
+      source.y,
+      2 * visualScale,
+      source.x,
+      source.y,
+      glowRadius,
+    );
     glow.addColorStop(0, locked ? 'rgba(108, 212, 206, 0.48)' : 'rgba(233, 167, 68, 0.32)');
     glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(source.x - 30, source.y - 30, 60, 60);
+    ctx.fillRect(
+      source.x - glowRadius,
+      source.y - glowRadius,
+      glowRadius * 2,
+      glowRadius * 2,
+    );
 
     ctx.strokeStyle = color;
-    ctx.lineWidth = locked ? 2 : 1.4;
+    ctx.lineWidth = (locked ? 2 : 1.4) * visualScale;
     ctx.beginPath();
-    ctx.arc(source.x, source.y, (source.radius + 4) * pulse, 0, Math.PI * 2);
+    ctx.arc(source.x, source.y, (source.radius + 4 * visualScale) * pulse, 0, Math.PI * 2);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(source.x - 7, source.y);
-    ctx.lineTo(source.x + 7, source.y);
-    ctx.moveTo(source.x, source.y - 7);
-    ctx.lineTo(source.x, source.y + 7);
+    ctx.moveTo(source.x - 7 * visualScale, source.y);
+    ctx.lineTo(source.x + 7 * visualScale, source.y);
+    ctx.moveTo(source.x, source.y - 7 * visualScale);
+    ctx.lineTo(source.x, source.y + 7 * visualScale);
     ctx.stroke();
-    ctx.fillStyle = color;
-    ctx.font = '9px monospace';
+    const labelX = source.x + (source.radius + 8 * visualScale);
+    const labelY = source.y - (source.radius + 5 * visualScale);
+    const fontSize = 9 * visualScale;
+    ctx.font = `${fontSize}px monospace`;
     ctx.textAlign = 'left';
-    ctx.fillText(source.label, source.x + 16, source.y - 10);
+    const measuredWidth = typeof ctx.measureText === 'function'
+      ? ctx.measureText(source.label)?.width
+      : null;
+    const labelWidth = Number.isFinite(measuredWidth)
+      ? measuredWidth
+      : source.label.length * fontSize * 0.6;
+    const paddingX = 3 * visualScale;
+    const paddingY = 2 * visualScale;
+    ctx.fillStyle = 'rgba(16, 19, 17, 0.9)';
+    ctx.fillRect(
+      labelX - paddingX,
+      labelY - fontSize - paddingY,
+      labelWidth + paddingX * 2,
+      fontSize + paddingY * 2,
+    );
+    ctx.strokeStyle = color;
+    ctx.lineWidth = visualScale;
+    ctx.strokeRect(
+      labelX - paddingX,
+      labelY - fontSize - paddingY,
+      labelWidth + paddingX * 2,
+      fontSize + paddingY * 2,
+    );
+    ctx.fillStyle = color;
+    ctx.fillText(source.label, labelX, labelY);
   }
 
-  #drawScanProgress(ctx, source, progress) {
+  #drawScanProgress(ctx, source, progress, visualScale) {
     ctx.save();
     ctx.strokeStyle = '#ffc568';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.5 * visualScale;
     ctx.globalAlpha = 0.55 + progress * 0.45;
     ctx.beginPath();
-    ctx.arc(source.x, source.y, source.radius + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+    ctx.arc(
+      source.x,
+      source.y,
+      source.radius + 7 * visualScale,
+      -Math.PI / 2,
+      -Math.PI / 2 + Math.PI * 2 * progress,
+    );
     ctx.stroke();
     ctx.fillStyle = 'rgba(233, 167, 68, 0.12)';
     ctx.beginPath();
@@ -526,25 +602,76 @@ export class BolometerSystem {
     ctx.restore();
   }
 
-  #drawAimIndicator(ctx, beamColor) {
-    const point = this.#aimSource === 'mouse' && this.#pointer.inside
+  #drawAimIndicator(ctx, beamColor, visualScale, endpoint) {
+    const requestedPoint = this.#aimSource === 'mouse' && this.#pointer.inside
       ? this.#pointer
-      : this.getRayEndpoint();
-    const color = this.#currentLocks.length ? '#8af0e7' : `rgba(${beamColor}, 0.9)`;
+      : null;
+    const point = requestedPoint ?? endpoint;
+    const directionX = Math.cos(this.angle);
+    const directionY = Math.sin(this.angle);
+    const endDistance = Math.hypot(endpoint.x - this.#origin.x, endpoint.y - this.#origin.y);
+    const requestedDx = requestedPoint ? requestedPoint.x - this.#origin.x : 0;
+    const requestedDy = requestedPoint ? requestedPoint.y - this.#origin.y : 0;
+    const alongBeam = clamp(
+      requestedDx * directionX + requestedDy * directionY,
+      0,
+      endDistance,
+    );
+    const nearestBeamPoint = {
+      x: this.#origin.x + directionX * alongBeam,
+      y: this.#origin.y + directionY * alongBeam,
+    };
+    const directionMismatch = requestedPoint && Math.hypot(
+      requestedPoint.x - nearestBeamPoint.x,
+      requestedPoint.y - nearestBeamPoint.y,
+    ) > 16 * visualScale;
+    const endpointSeparated = requestedPoint && Math.hypot(
+      requestedPoint.x - endpoint.x,
+      requestedPoint.y - endpoint.y,
+    ) > 16 * visualScale;
+
+    if (directionMismatch) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(233, 167, 68, 0.42)';
+      ctx.lineWidth = visualScale;
+      ctx.setLineDash([4 * visualScale, 5 * visualScale]);
+      ctx.beginPath();
+      ctx.moveTo(nearestBeamPoint.x, nearestBeamPoint.y);
+      ctx.lineTo(requestedPoint.x, requestedPoint.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (endpointSeparated) {
+      ctx.strokeStyle = `rgba(${beamColor}, 0.82)`;
+      ctx.fillStyle = `rgba(${beamColor}, 0.9)`;
+      ctx.lineWidth = visualScale;
+      ctx.beginPath();
+      ctx.arc(endpoint.x, endpoint.y, 5 * visualScale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(endpoint.x, endpoint.y, 8 * visualScale, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    const color = requestedPoint
+      ? '#ffc568'
+      : this.#currentLocks.length ? '#8af0e7' : `rgba(${beamColor}, 0.9)`;
     ctx.strokeStyle = color;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = visualScale;
     ctx.beginPath();
-    ctx.arc(point.x, point.y, 9, 0.15, Math.PI * 0.85);
-    ctx.moveTo(point.x + Math.cos(Math.PI * 1.15) * 9, point.y + Math.sin(Math.PI * 1.15) * 9);
-    ctx.arc(point.x, point.y, 9, Math.PI * 1.15, Math.PI * 1.85);
-    ctx.moveTo(point.x - 14, point.y);
-    ctx.lineTo(point.x - 5, point.y);
-    ctx.moveTo(point.x + 5, point.y);
-    ctx.lineTo(point.x + 14, point.y);
-    ctx.moveTo(point.x, point.y - 14);
-    ctx.lineTo(point.x, point.y - 5);
-    ctx.moveTo(point.x, point.y + 5);
-    ctx.lineTo(point.x, point.y + 14);
+    ctx.arc(point.x, point.y, 9 * visualScale, 0.15, Math.PI * 0.85);
+    ctx.moveTo(
+      point.x + Math.cos(Math.PI * 1.15) * 9 * visualScale,
+      point.y + Math.sin(Math.PI * 1.15) * 9 * visualScale,
+    );
+    ctx.arc(point.x, point.y, 9 * visualScale, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.moveTo(point.x - 14 * visualScale, point.y);
+    ctx.lineTo(point.x - 5 * visualScale, point.y);
+    ctx.moveTo(point.x + 5 * visualScale, point.y);
+    ctx.lineTo(point.x + 14 * visualScale, point.y);
+    ctx.moveTo(point.x, point.y - 14 * visualScale);
+    ctx.lineTo(point.x, point.y - 5 * visualScale);
+    ctx.moveTo(point.x, point.y + 5 * visualScale);
+    ctx.lineTo(point.x, point.y + 14 * visualScale);
     ctx.stroke();
   }
 

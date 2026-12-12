@@ -43,6 +43,10 @@
               <span class="telemetry__label">MISSION</span>
               <strong>THERMAL SURVEY</strong>
               <span class="telemetry__note" id="sensor-status" role="status" aria-live="polite">Awaiting deployment</span>
+              <div id="local-scan" class="telemetry__scan" role="progressbar" aria-label="Local heat-source scan progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+                <span>LOCAL SCAN</span>
+                <span class="telemetry__scan-track"><span id="local-scan-meter"></span></span>
+              </div>
             </div>
             <div class="telemetry__item telemetry__mapping">
               <span class="telemetry__label">THERMAL MAP</span>
@@ -75,8 +79,6 @@
               </canvas>
               <div class="canvas-overlay">
                 <span class="scanline" aria-hidden="true"></span>
-                <span class="reticle reticle--one" aria-hidden="true"></span>
-                <span class="reticle reticle--two" aria-hidden="true"></span>
                 <span class="viewport-coordinate" aria-hidden="true">00° 00′ N<br>00° 00′ E</span>
                 <span class="viewport-tag" id="sensor-status-indicator" aria-hidden="true">NO SIGNAL</span>
                 <div id="menu-overlay" class="viewport-message" role="dialog" aria-labelledby="menu-overlay-title" aria-describedby="menu-overlay-body" hidden>
