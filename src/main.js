@@ -7,17 +7,11 @@ import {
 import { InputController } from './input.js';
 import { CanvasRenderer, WORLD_HEIGHT, WORLD_WIDTH } from './renderer.js';
 import { LEVEL_01 } from './levels/level-01.js';
-import { BolometerSystem } from './systems/bolometer.js';
-import { GrainSupplySystem } from './systems/grain-supply.js';
-import { AugerHopperSystem } from './systems/auger-hopper.js';
-import {
-  ChuteAllocationSystem,
-  formatChuteTargetFlow,
-} from './systems/chute-allocation.js';
+import { getLevelById, getNextLevel, isFinalLevel } from './levels/index.js';
+import { formatChuteTargetFlow } from './systems/chute-allocation.js';
 import { getChuteFlowStatus } from './chute-presentation.js';
-import { LevelObjectiveEvaluator } from './systems/level-objectives.js';
+import { createLevelRuntime } from './level-runtime.js';
 import { getNearestOperatorInteraction } from './systems/operator-interaction.js';
-import { Player } from './systems/player.js';
 import {
   getMenuActionsForState,
   getMenuScreen,
@@ -38,9 +32,13 @@ function initializeGame() {
     resume: document.querySelector('#menu-action-resume'),
     mainMenu: document.querySelector('#menu-action-main-menu'),
     replay: document.querySelector('#menu-action-replay'),
+    continue: document.querySelector('#menu-action-continue'),
     victoryReplay: document.querySelector('#menu-action-victory-replay'),
     gameOverRestart: document.querySelector('#menu-action-game-over-restart'),
+    returnToLevelOne: document.querySelector('#menu-action-return-to-level-one'),
   };
+  const levelSelectorWrap = document.querySelector('#level-selector-wrap');
+  const levelSelector = document.querySelector('#level-selector');
   const sensorStatus = document.querySelector('#sensor-status');
   const sensorIndicator = document.querySelector('#sensor-status-indicator');
   const localScan = document.querySelector('#local-scan');
@@ -51,7 +49,11 @@ function initializeGame() {
   const overlayTitle = document.querySelector('#menu-overlay-title');
   const overlayBody = document.querySelector('#menu-overlay-body');
   const levelName = document.querySelector('#level-name');
+  const levelNumberValue = document.querySelector('#level-number');
+  const levelStripName = document.querySelector('#level-strip-name');
   const levelStatus = document.querySelector('#level-status');
+  const levelTimerElement = document.querySelector('#level-timer');
+  const topbarBuild = document.querySelector('#topbar-build');
   const objectiveProgress = document.querySelector('#objective-progress');
   const objectiveTitle = document.querySelector('#objective-title');
   const objectiveDescription = document.querySelector('#objective-description');
@@ -80,10 +82,12 @@ function initializeGame() {
       track: document.querySelector('#south-chute-track'),
     },
   };
-  if (!facilityStatus || !arrayStatus || !sensorStatus || !sensorIndicator
+  if (!facilityStatus || !arrayStatus || !levelSelectorWrap || !levelSelector
+    || !sensorStatus || !sensorIndicator
     || !localScan || !localScanMeter || !heatMapValue || !heatMapMeter
     || !overlayKicker || !overlayTitle || !overlayBody
-    || !levelName || !levelStatus || !objectiveProgress
+    || !levelName || !levelNumberValue || !levelStripName || !levelStatus
+    || !levelTimerElement || !topbarBuild || !objectiveProgress
     || !objectiveTitle || !objectiveDescription || !balancingObjectiveStatus
     || !grainIncomingRate || !grainMovingRate || !grainInSystem || !hopperWarning
     || Object.values(menuButtons).some((button) => !button)
@@ -97,19 +101,35 @@ function initializeGame() {
   const renderer = new CanvasRenderer(canvas, { debugGrid: false });
   const input = new InputController(canvas);
   const states = new GameStateManager();
-  const player = new Player();
-  const bolometer = new BolometerSystem({
-    ...LEVEL_01,
-    reducedMotion: reducedMotionPreference?.matches ?? false,
-  });
+  let activeLevel = LEVEL_01;
+  let player;
+  let bolometer;
+  let grainSupply;
+  let chuteAllocation;
+  let hoppers;
+  let levelObjectiveEvaluator;
+  let levelTimer;
+  function initializeLevelSystems(level) {
+    activeLevel = level;
+    const runtime = createLevelRuntime(level, {
+      reducedMotion: reducedMotionPreference?.matches ?? false,
+    });
+    ({
+      player,
+      bolometer,
+      grainSupply,
+      chuteAllocation,
+      hoppers,
+      objectives: levelObjectiveEvaluator,
+      timer: levelTimer,
+    } = runtime);
+    levelSelector.value = level.id;
+  }
+  initializeLevelSystems(LEVEL_01);
   const handleReducedMotionChange = (event) => {
     bolometer.setReducedMotion(event.matches);
   };
   reducedMotionPreference?.addEventListener?.('change', handleReducedMotionChange);
-  const grainSupply = new GrainSupplySystem(LEVEL_01.grainSupply);
-  const chuteAllocation = new ChuteAllocationSystem(LEVEL_01.chuteAllocation);
-  const hoppers = new AugerHopperSystem(LEVEL_01.hoppers);
-  const levelObjectiveEvaluator = new LevelObjectiveEvaluator(LEVEL_01);
   let animationFrame = 0;
   let previousTime = null;
   let autoPaused = false;
@@ -137,20 +157,41 @@ function initializeGame() {
     const isPaused = state === GAME_STATE.PAUSED;
     const isVictory = state === GAME_STATE.VICTORY;
     const isGameOver = state === GAME_STATE.GAME_OVER;
+    const isFinished = isComplete || isVictory;
     menuOverlay.hidden = state === GAME_STATE.PLAYING;
+    levelSelectorWrap.hidden = !isMenu;
+    const balancingDescription = activeLevel.balancingObjective
+      ? `Also ${activeLevel.balancingObjective.description.toLowerCase()}.`
+      : '';
+    const canvasLabel = [
+      `Level ${activeLevel.number} ${activeLevel.name}.`,
+      `Move the operator, aim the radiant bolometer, and ${activeLevel.mappingObjective.description.toLowerCase()}.`,
+      balancingDescription,
+      'Press Escape or P to pause, or R to restart.',
+    ].filter(Boolean).join(' ');
+    if (canvas.getAttribute('aria-label') !== canvasLabel) {
+      canvas.setAttribute('aria-label', canvasLabel);
+    }
     menuOverlay.classList.toggle('viewport-message--complete', isComplete);
     menuOverlay.classList.toggle('viewport-message--paused', isPaused);
     menuOverlay.classList.toggle('viewport-message--victory', isVictory);
     menuOverlay.classList.toggle('viewport-message--game-over', isGameOver);
-    menuController.render(state);
+    const menuContext = {
+      levelNumber: activeLevel.number,
+      hasNextLevel: getNextLevel(activeLevel.id) !== null,
+    };
+    menuController.render(state, menuContext);
 
     const overlayContent = getMenuScreen(state, {
-      levelNumber: LEVEL_01.number,
-      levelName: LEVEL_01.name,
-      objectiveDescription: LEVEL_01.mappingObjective.description,
+      levelNumber: activeLevel.number,
+      levelName: activeLevel.name,
+      objective: activeLevel.objective,
+      objectiveDescription: activeLevel.mappingObjective.description,
       detectedCount: sensor.mapping.detectedCount,
       requiredCount: sensor.mapping.requiredCount,
       completionLabel: levelObjectives.completionLabel,
+      nextLevelName: getNextLevel(activeLevel.id)?.name,
+      chuteTargetsMet: balancingObjective?.complete === true,
     });
     if (overlayContent) {
       overlayKicker.textContent = overlayContent.kicker;
@@ -158,17 +199,22 @@ function initializeGame() {
       overlayBody.textContent = overlayContent.body;
     }
 
-    levelName.textContent = `LEVEL 0${LEVEL_01.number} / ${LEVEL_01.name.toUpperCase()}`;
+    levelName.textContent = `LEVEL 0${activeLevel.number} / ${activeLevel.name.toUpperCase()}`;
+    levelNumberValue.textContent = String(activeLevel.number).padStart(2, '0');
+    levelStripName.textContent = activeLevel.name.toUpperCase();
+    topbarBuild.textContent = activeLevel.number === 1
+      ? 'TRAINING BAY 01'
+      : 'SPLIT-LANE BAY 02';
     const activeStation = sensor.activeStation;
-    levelStatus.textContent = isComplete
+    levelStatus.textContent = isFinished
       ? 'Assignment complete'
       : isMenu
         ? 'Ready for deployment'
         : `${activeStation?.label ?? 'SENSOR'} · ${sensor.range}U · ${sensor.calibration.coneHalfAngleDegrees}° / ${sensor.calibration.mapDwellSeconds}s`;
-    objectiveProgress.classList.toggle('is-complete', isComplete);
+    objectiveProgress.classList.toggle('is-complete', isFinished);
     objectiveTitle.textContent = sensor.mappingObjective.title;
     objectiveDescription.textContent = sensor.mappingObjective.description;
-    objectiveProgress.textContent = isComplete
+    objectiveProgress.textContent = isFinished
       ? `COMPLETE · ${sensor.mapping.detectedCount} / ${sensor.mapping.requiredCount} TARGETS MAPPED`
       : `${sensor.mapping.detectedCount} / ${sensor.mapping.requiredCount} TARGETS MAPPED`;
     balancingObjectiveStatus.hidden = !balancingObjective;
@@ -188,11 +234,11 @@ function initializeGame() {
     }
 
     const statusText = state === GAME_STATE.MENU
-      ? `${LEVEL_01.objective} · ready`
+      ? `${activeLevel.objective} · ready`
       : state === GAME_STATE.PLAYING
         ? `${sensor.feedback} · ${activeStation?.label ?? 'SENSOR STATION'}`
         : state === GAME_STATE.LEVEL_COMPLETE
-          ? `${LEVEL_01.name} complete · all configured objectives complete`
+          ? `${activeLevel.name} complete · all configured objectives complete`
         : state === GAME_STATE.PAUSED
           ? 'Survey paused · progress preserved'
           : state.replaceAll('_', ' ');
@@ -216,8 +262,8 @@ function initializeGame() {
           : state === GAME_STATE.LEVEL_COMPLETE
             ? 'LEVEL COMPLETE'
             : state === GAME_STATE.VICTORY
-              ? 'VICTORY PRESENTATION'
-              : 'GAME OVER PRESENTATION';
+              ? 'CAMPAIGN VICTORY'
+              : 'TIME EXPIRED';
     if (facilityStatus.textContent !== facilityStatusText) {
       facilityStatus.textContent = facilityStatusText;
     }
@@ -229,9 +275,24 @@ function initializeGame() {
           ? 'PAUSED'
           : state === GAME_STATE.LEVEL_COMPLETE
             ? 'COMPLETE'
-            : 'RESERVED';
+            : state === GAME_STATE.VICTORY
+              ? 'VICTORY'
+              : 'TIME EXPIRED';
     if (arrayStatus.textContent !== arrayStatusText) {
       arrayStatus.textContent = arrayStatusText;
+    }
+
+    const timerState = levelTimer.getState();
+    levelTimerElement.hidden = !timerState.configured;
+    if (timerState.configured) {
+      const totalSeconds = Math.ceil(timerState.remainingSeconds);
+      const timerText = `TIME REMAINING · ${String(Math.floor(totalSeconds / 60)).padStart(2, '0')}:${String(totalSeconds % 60).padStart(2, '0')}`;
+      if (levelTimerElement.textContent !== timerText) {
+        levelTimerElement.textContent = timerText;
+      }
+      levelTimerElement.classList.toggle('is-urgent', totalSeconds <= 30);
+    } else {
+      levelTimerElement.classList.remove('is-urgent');
     }
 
     const progressPercent = Math.round(sensor.mapping.progress * 100);
@@ -325,20 +386,47 @@ function initializeGame() {
       activeStation: sensor.activeStation,
       stations: sensor.availableStations,
       hoppers: hoppers.getState(),
+      environmentLayout: activeLevel.environmentLayout,
     });
   }
 
   function resetLevelSystems() {
     player.reset();
-    bolometer.reset(player.getSensorOrigin(), LEVEL_01.defaultStationId);
+    bolometer.reset(player.getSensorOrigin(), activeLevel.defaultStationId);
     grainSupply.reset();
     chuteAllocation.reset();
     hoppers.reset();
+    levelTimer.reset();
   }
 
   function startOrRestartLevel() {
     resetLevelSystems();
     states.setState(GAME_STATE.PLAYING);
+  }
+
+  function selectLevel(levelId) {
+    initializeLevelSystems(getLevelById(levelId));
+    renderCurrentState();
+  }
+
+  function handleLevelSelectionChange() {
+    if (states.state !== GAME_STATE.MENU) {
+      levelSelector.value = activeLevel.id;
+      return;
+    }
+    selectLevel(levelSelector.value);
+  }
+
+  function continueToNextLevel() {
+    const nextLevel = getNextLevel(activeLevel.id);
+    if (!nextLevel) throw new RangeError(`Level ${activeLevel.id} has no next level.`);
+    selectLevel(nextLevel.id);
+    startOrRestartLevel();
+  }
+
+  function returnToLevelOne() {
+    selectLevel(LEVEL_01.id);
+    startOrRestartLevel();
   }
 
   function returnToMenu() {
@@ -351,12 +439,17 @@ function initializeGame() {
       canvas.focus?.({ preventScroll: true });
       return;
     }
-    const firstAction = getMenuActionsForState(state)[0];
+    const firstAction = getMenuActionsForState(state, {
+      levelNumber: activeLevel.number,
+      hasNextLevel: getNextLevel(activeLevel.id) !== null,
+    })[0];
     menuButtons[firstAction]?.focus?.({ preventScroll: true });
   }
 
   menuController = new MenuController(menuButtons, states, {
     startLevel: startOrRestartLevel,
+    continueLevel: continueToNextLevel,
+    returnToLevelOne,
     returnToMenu,
   });
 
@@ -385,7 +478,9 @@ function initializeGame() {
     }
     const canRestart = states.state === GAME_STATE.PLAYING
       ? restartPressed
-      : (states.state === GAME_STATE.LEVEL_COMPLETE || states.state === GAME_STATE.GAME_OVER)
+      : (states.state === GAME_STATE.LEVEL_COMPLETE
+        || states.state === GAME_STATE.VICTORY
+        || states.state === GAME_STATE.GAME_OVER)
         && (restartPressed || activatePressed);
     if (canRestart) {
       startOrRestartLevel();
@@ -417,7 +512,12 @@ function initializeGame() {
         mapping: objective.mapping,
         chutes: chuteAllocation.getState().chutes,
       });
-      states.completeLevelIfReady(levelObjectives);
+      const timerExpired = levelTimer.update(deltaSeconds);
+      const completionState = isFinalLevel(activeLevel.id)
+        ? GAME_STATE.VICTORY
+        : GAME_STATE.LEVEL_COMPLETE;
+      const completed = states.completeLevelIfReady(levelObjectives, completionState);
+      if (!completed) states.failLevelIfExpired(timerExpired);
     });
   }
 
@@ -484,6 +584,7 @@ function initializeGame() {
 
   chuteHud.north.allocation.addEventListener('input', setNorthAllocation);
   chuteHud.south.allocation.addEventListener('input', setSouthAllocation);
+  levelSelector.addEventListener('change', handleLevelSelectionChange);
 
   resizeCanvas();
   startLoop();
@@ -501,12 +602,14 @@ function initializeGame() {
     getSensorStations() { return bolometer.getStations(); },
     getLevel() {
       return Object.freeze({
-        id: LEVEL_01.id,
-        name: LEVEL_01.name,
-        objective: LEVEL_01.objective,
-        mappingObjective: { ...LEVEL_01.mappingObjective },
+        id: activeLevel.id,
+        name: activeLevel.name,
+        objective: activeLevel.objective,
+        mappingObjective: { ...activeLevel.mappingObjective },
+        environmentLayout: activeLevel.environmentLayout,
       });
     },
+    getLevelTimerState() { return levelTimer.getState(); },
     setState(nextState) { return states.setState(nextState); },
     setDebugGrid(enabled) {
       renderer.debugGrid = Boolean(enabled);
@@ -520,6 +623,7 @@ function initializeGame() {
       menuController.destroy();
       chuteHud.north.allocation.removeEventListener('input', setNorthAllocation);
       chuteHud.south.allocation.removeEventListener('input', setSouthAllocation);
+      levelSelector.removeEventListener('change', handleLevelSelectionChange);
       window.removeEventListener('resize', resizeCanvas);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       reducedMotionPreference?.removeEventListener?.('change', handleReducedMotionChange);

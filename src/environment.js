@@ -720,14 +720,89 @@ function drawCloggedHopper(ctx, hopper) {
   ctx.restore();
 }
 
+function drawSplitLaneMidground(ctx) {
+  drawSilo(ctx, {
+    x: 34, y: 145, width: 220, height: 370, grainWindow: true, grainLevel: 0.7, label: 'WEST BIN',
+  });
+  drawSilo(ctx, {
+    x: 706, y: 145, width: 220, height: 370, grainWindow: true, grainLevel: 0.46, label: 'EAST BIN',
+  });
+  drawSilo(ctx, {
+    x: 284, y: 208, width: 150, height: 245, distant: true, grainWindow: true, grainLevel: 0.6,
+  });
+  drawSilo(ctx, {
+    x: 526, y: 208, width: 150, height: 245, distant: true, grainWindow: true, grainLevel: 0.5,
+  });
+
+  drawPipeRun(ctx, [[0, 176], [286, 176], [305, 195], [444, 195]], 12, '#3d4940');
+  drawPipeRun(ctx, [[516, 195], [655, 195], [674, 176], [960, 176]], 12, '#465148');
+  drawCatwalk(ctx, 245, 314, 224, 22);
+  drawCatwalk(ctx, 491, 314, 224, 22);
+  drawCatwalk(ctx, 250, 405, 212, 22);
+  drawCatwalk(ctx, 498, 405, 212, 22);
+  drawConveyor(ctx, 262, 355, 206, -28, 29);
+  drawConveyor(ctx, 492, 355, 206, 28, 29);
+  drawSiloChute(ctx, 322, 426, 68, 96, 'N');
+  drawSiloChute(ctx, 570, 426, 68, 96, 'S');
+
+  ctx.save();
+  ctx.fillStyle = '#b7c1ae';
+  ctx.font = 'bold 12px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('WEST LANE', 360, 238);
+  ctx.fillText('EAST LANE', 600, 238);
+  ctx.fillStyle = '#526055';
+  ctx.fillRect(476, 174, 8, 205);
+  ctx.fillStyle = '#81907f';
+  ctx.fillRect(478, 174, 2, 205);
+  ctx.restore();
+}
+
+function drawSplitLaneForeground(ctx) {
+  drawSteelBeam(ctx, 18, 260, 31, 340, 'vertical');
+  drawSteelBeam(ctx, 911, 246, 31, 354, 'vertical');
+  drawTruss(ctx, 0, 529, 960, 36, 'rgba(91, 108, 94, 0.58)');
+  drawDiagonalBrace(ctx, 45, 500, 169, 598, '#3b463d');
+  drawDiagonalBrace(ctx, 915, 495, 787, 598, '#3b463d');
+
+  ctx.fillStyle = fillLinear(ctx, 0, 554, 0, 46, [
+    [0, '#303b32'], [0.15, '#1c251e'], [1, '#101611'],
+  ], true);
+  ctx.fillRect(0, 554, 960, 46);
+  ctx.fillStyle = '#5f694f';
+  ctx.globalAlpha = 0.52;
+  ctx.fillRect(0, 554, 960, 2);
+  ctx.globalAlpha = 1;
+  for (let x = 28; x < 960; x += 48) {
+    drawRivet(ctx, x, 582, 1.6, '#7b8778', 0.56);
+    ctx.fillStyle = 'rgba(124, 139, 121, 0.11)';
+    ctx.fillRect(x + 7, 570, 30, 1);
+  }
+  drawGrainPile(ctx, 0, 566, 250, 34, 0.7);
+  drawGrainPile(ctx, 710, 571, 250, 29, 0.42);
+  drawAugerScrew(ctx, 404, 508, 120, 14);
+  drawAugerMachine(ctx, 410, 470);
+  drawAugerScrew(ctx, 556, 508, 120, 14);
+  drawAugerMachine(ctx, 550, 470);
+}
+
 export function renderEnvironment(ctx, {
   activeStation = null,
   stations = [],
   hoppers = [],
+  layout = 'training',
 } = {}) {
+  if (layout !== 'training' && layout !== 'split-lanes') {
+    throw new RangeError(`Unknown environment layout: ${layout}`);
+  }
   drawBackground(ctx);
-  drawMidground(ctx);
-  drawForeground(ctx);
+  if (layout === 'split-lanes') {
+    drawSplitLaneMidground(ctx);
+    drawSplitLaneForeground(ctx);
+  } else {
+    drawMidground(ctx);
+    drawForeground(ctx);
+  }
   for (const station of stations) {
     drawSensorStation(ctx, station, activeStation?.id === station.id);
   }

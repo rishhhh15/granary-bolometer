@@ -46,7 +46,12 @@ function createMenu(states, startLevel, returnToMenu = () => {
   const buttons = Object.fromEntries(
     MENU_ACTION_IDS.map((action) => [action, new FakeButton()]),
   );
-  const controller = new MenuController(buttons, states, { startLevel, returnToMenu });
+  const controller = new MenuController(buttons, states, {
+    startLevel,
+    continueLevel: () => {},
+    returnToLevelOne: () => {},
+    returnToMenu,
+  });
   return { buttons, controller };
 }
 
@@ -319,7 +324,7 @@ test('hidden menu buttons cannot trigger actions while another screen is active'
   controller.destroy();
 });
 
-test('Level Complete presents Replay only and replay starts a fresh Level 1 attempt', () => {
+test('Level Complete presents Continue and Replay actions', () => {
   const states = new GameStateManager();
   states.setState(GAME_STATE.LEVEL_COMPLETE);
   let resetCount = 0;
@@ -329,7 +334,11 @@ test('Level Complete presents Replay only and replay starts a fresh Level 1 atte
   });
   controller.render(GAME_STATE.LEVEL_COMPLETE);
 
-  assert.deepEqual(getMenuActionsForState(GAME_STATE.LEVEL_COMPLETE), ['replay']);
+  assert.deepEqual(
+    getMenuActionsForState(GAME_STATE.LEVEL_COMPLETE),
+    ['continue', 'replay'],
+  );
+  assert.equal(buttons.continue.hidden, false);
   assert.equal(buttons.replay.hidden, false);
   assert.equal(getMenuScreen(GAME_STATE.LEVEL_COMPLETE, {
     detectedCount: 2,
@@ -344,25 +353,31 @@ test('Level Complete presents Replay only and replay starts a fresh Level 1 atte
   controller.destroy();
 });
 
-test('Victory presentation is prepared but level completion does not trigger it', () => {
+test('Level 1 completion remains separate from the final Victory state', () => {
   const states = new GameStateManager();
   states.setState(GAME_STATE.PLAYING);
 
   assert.equal(states.completeLevelIfReady({ complete: true }), true);
   assert.equal(states.state, GAME_STATE.LEVEL_COMPLETE);
   assert.equal(states.state === GAME_STATE.VICTORY, false);
-  assert.match(getMenuScreen(GAME_STATE.VICTORY).body, /Level 2.*not configured/);
-  assert.deepEqual(getMenuActionsForState(GAME_STATE.VICTORY), ['victoryReplay']);
+  assert.match(getMenuScreen(GAME_STATE.VICTORY).body, /Replay Level 2.*return to Level 1/);
+  assert.deepEqual(
+    getMenuActionsForState(GAME_STATE.VICTORY),
+    ['victoryReplay', 'returnToLevelOne'],
+  );
 });
 
-test('Game Over presentation states that failure conditions are not configured', () => {
+test('Game Over presentation explains the Level 2 timeout route', () => {
   const states = new GameStateManager();
   states.setState(GAME_STATE.PLAYING);
 
   assert.equal(states.completeLevelIfReady({ complete: false }), false);
   assert.equal(states.state, GAME_STATE.PLAYING);
-  assert.match(getMenuScreen(GAME_STATE.GAME_OVER).body, /No failure conditions are configured/);
-  assert.deepEqual(getMenuActionsForState(GAME_STATE.GAME_OVER), ['gameOverRestart']);
+  assert.match(getMenuScreen(GAME_STATE.GAME_OVER).body, /time expired/);
+  assert.deepEqual(
+    getMenuActionsForState(GAME_STATE.GAME_OVER),
+    ['gameOverRestart', 'returnToLevelOne'],
+  );
 });
 
 test('menu transitions do not attach duplicate button handlers', () => {

@@ -48,11 +48,23 @@ export class GameStateManager {
     return true;
   }
 
-  completeLevelIfReady(objectiveState) {
+  completeLevelIfReady(objectiveState, completionState = GAME_STATE.LEVEL_COMPLETE) {
     if (this.#state !== GAME_STATE.PLAYING || objectiveState?.complete !== true) {
       return false;
     }
-    return this.setState(GAME_STATE.LEVEL_COMPLETE);
+    if (completionState !== GAME_STATE.LEVEL_COMPLETE
+      && completionState !== GAME_STATE.VICTORY) {
+      throw new TypeError('Completed levels may transition only to LEVEL_COMPLETE or VICTORY.');
+    }
+    return this.setState(completionState);
+  }
+
+  failLevelIfExpired(timerExpired) {
+    if (typeof timerExpired !== 'boolean') {
+      throw new TypeError('Level timer expiry state must be a boolean.');
+    }
+    if (this.#state !== GAME_STATE.PLAYING || !timerExpired) return false;
+    return this.setState(GAME_STATE.GAME_OVER);
   }
 
   handlePauseInput(isDown) {

@@ -9,6 +9,7 @@ const PLAYER_SPEED = 188;
 const INPUT_RESPONSE = 15;
 const HALF_WIDTH = 17;
 const HALF_HEIGHT = 49;
+const DEFAULT_SPAWN = Object.freeze({ x: 440, y: 508 });
 
 function clampStationCoordinate(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -16,12 +17,24 @@ function clampStationCoordinate(value, min, max) {
 
 /** Operator movement and drawing, expressed in the Canvas logical coordinate space. */
 export class Player {
-  constructor() {
-    this.x = 440;
-    this.y = 508;
+  constructor({ spawn = DEFAULT_SPAWN } = {}) {
+    this.spawn = this.#validateSpawn(spawn);
+    this.x = this.spawn.x;
+    this.y = this.spawn.y;
     this.velocityX = 0;
     this.velocityY = 0;
     this.facing = 1;
+  }
+
+  #validateSpawn(spawn) {
+    if (!spawn || !Number.isFinite(spawn.x) || !Number.isFinite(spawn.y)
+      || spawn.x < PLAYER_BOUNDS.left + HALF_WIDTH
+      || spawn.x > PLAYER_BOUNDS.right - HALF_WIDTH
+      || spawn.y < PLAYER_BOUNDS.top + HALF_HEIGHT
+      || spawn.y > PLAYER_BOUNDS.bottom - 2) {
+      throw new RangeError('Player spawn must be within the playable movement bounds.');
+    }
+    return Object.freeze({ x: spawn.x, y: spawn.y });
   }
 
   update(deltaSeconds, movement) {
@@ -143,8 +156,8 @@ export class Player {
   }
 
   reset() {
-    this.x = 440;
-    this.y = 508;
+    this.x = this.spawn.x;
+    this.y = this.spawn.y;
     this.velocityX = 0;
     this.velocityY = 0;
     this.facing = 1;

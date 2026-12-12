@@ -19,7 +19,7 @@
           <span class="status-light" aria-hidden="true"></span>
           <span id="facility-status">FACILITY STANDBY</span>
           <span class="topbar__separator" aria-hidden="true"></span>
-          <span class="topbar__build">TRAINING BAY 01</span>
+          <span id="topbar-build" class="topbar__build">TRAINING BAY 01</span>
         </div>
       </header>
 
@@ -87,13 +87,22 @@
                   <strong id="menu-overlay-title">GRANARY BOLOMETER</strong>
                   <span class="viewport-message__rule"></span>
                   <span class="viewport-message__body" id="menu-overlay-body">Map every hidden heat source. Align the bolometer and hold steady to scan.</span>
+                  <label id="level-selector-wrap" class="level-selector" for="level-selector" hidden>
+                    <span>SELECT LEVEL</span>
+                    <select id="level-selector" aria-label="Select a level">
+                      <option value="level-01">Level 1 · Training Room</option>
+                      <option value="level-02">Level 2 · Split-Lane Challenge</option>
+                    </select>
+                  </label>
                   <div class="menu-actions" role="group" aria-label="Game actions">
                     <button id="menu-action-start" class="menu-action" type="button">Start Game</button>
                     <button id="menu-action-resume" class="menu-action" type="button" hidden>Resume</button>
                     <button id="menu-action-main-menu" class="menu-action menu-action--secondary" type="button" hidden>Main Menu</button>
-                    <button id="menu-action-replay" class="menu-action" type="button" hidden>Replay</button>
-                    <button id="menu-action-victory-replay" class="menu-action" type="button" hidden>Replay Training Room</button>
-                    <button id="menu-action-game-over-restart" class="menu-action" type="button" hidden>Restart Training Room</button>
+                    <button id="menu-action-continue" class="menu-action" type="button" hidden>Continue to Level 2</button>
+                    <button id="menu-action-replay" class="menu-action" type="button" hidden>Replay Level 1</button>
+                    <button id="menu-action-victory-replay" class="menu-action" type="button" hidden>Replay Level 2</button>
+                    <button id="menu-action-game-over-restart" class="menu-action" type="button" hidden>Restart Level 2</button>
+                    <button id="menu-action-return-to-level-one" class="menu-action menu-action--secondary" type="button" hidden>Return to Level 1</button>
                   </div>
                 </div>
                 <div class="silo-silhouette" aria-hidden="true">
@@ -170,8 +179,9 @@
               <p id="objective-description">Map every hidden heat source</p>
               <p id="objective-progress" class="objective__progress" role="status" aria-live="polite">0 / 2 TARGETS MAPPED</p>
               <p id="balancing-objective-status" class="objective__progress" role="status" aria-live="polite" hidden></p>
+              <p id="level-timer" class="level-timer" role="timer" aria-label="Time remaining" hidden></p>
             </div>
-            <div class="level-strip"><span>LEVEL</span><b>01</b><span class="level-strip__right">TRAINING ROOM</span></div>
+            <div class="level-strip"><span>LEVEL</span><b id="level-number">01</b><span id="level-strip-name" class="level-strip__right">TRAINING ROOM</span></div>
           </section>
 
           <section class="controls-card panel" aria-labelledby="controls-title">
@@ -193,8 +203,8 @@
             <div class="panel__head"><span class="panel__number">04 / SYSTEM STATES</span></div>
             <div class="state-list">
               <div><span class="state-list__icon state-list__icon--amber" aria-hidden="true">Ⅱ</span><span><b>PAUSED</b><small>Progress preserved</small></span><span class="state-list__marker">—</span></div>
-              <div><span class="state-list__icon" aria-hidden="true">✓</span><span><b>VICTORY</b><small>Reserved · no trigger</small></span><span class="state-list__marker">—</span></div>
-              <div><span class="state-list__icon state-list__icon--warn" aria-hidden="true">!</span><span><b>GAME OVER</b><small>Reserved · no failure rule</small></span><span class="state-list__marker">—</span></div>
+              <div><span class="state-list__icon" aria-hidden="true">✓</span><span><b>VICTORY</b><small>Complete both Level 2 objectives</small></span><span class="state-list__marker">—</span></div>
+              <div><span class="state-list__icon state-list__icon--warn" aria-hidden="true">!</span><span><b>GAME OVER</b><small>Level 2 timer expires</small></span><span class="state-list__marker">—</span></div>
             </div>
           </section>
         </aside>
@@ -202,7 +212,7 @@
 
       <footer class="footer-bar">
         <span><i class="footer-bar__dot" aria-hidden="true"></i> G1129 <b>·</b> GRANARY BOLOMETER</span>
-        <span>INDUSTRIAL THERMAL SURVEY SYSTEM <b>///</b> PHASE 17</span>
+        <span>INDUSTRIAL THERMAL SURVEY SYSTEM <b>///</b> PHASE 19</span>
         <span>© FIELD SYSTEMS <b>—</b> TRAINING INTERFACE</span>
       </footer>
     </main>

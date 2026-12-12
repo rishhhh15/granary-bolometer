@@ -1,0 +1,107 @@
+/** Split-lane challenge requiring mapping, throughput balancing, and hopper recovery. */
+export const LEVEL_02 = Object.freeze({
+  id: 'level-02',
+  number: 2,
+  name: 'Split-Lane Challenge',
+  environmentLayout: 'split-lanes',
+  playerSpawn: Object.freeze({ x: 350, y: 508 }),
+  timeLimitSeconds: 180,
+  objective: 'Map both lanes and balance both output chutes',
+  heatSources: Object.freeze([
+    Object.freeze({ id: 'heat-21', label: 'WEST LANE · POCKET 01', x: 320, y: 325, radius: 10 }),
+    Object.freeze({ id: 'heat-22', label: 'WEST LANE · POCKET 02', x: 430, y: 295, radius: 10 }),
+    Object.freeze({ id: 'heat-23', label: 'EAST LANE · POCKET 01', x: 540, y: 325, radius: 10 }),
+    Object.freeze({ id: 'heat-24', label: 'EAST LANE · POCKET 02', x: 640, y: 295, radius: 10 }),
+  ]),
+  mappingObjective: Object.freeze({
+    id: 'split-lane-map-all',
+    type: 'map-all',
+    title: 'DUAL-LANE THERMAL SURVEY',
+    description: 'Map all hidden heat sources across both lanes',
+    completionLabel: 'Both lanes mapped',
+    targetSourceIds: Object.freeze(['heat-21', 'heat-22', 'heat-23', 'heat-24']),
+  }),
+  balancingObjective: Object.freeze({
+    id: 'split-lane-throughput-balance',
+    title: 'OUTPUT BALANCE',
+    description: 'Set both chutes to their target throughput',
+    targetChuteIds: Object.freeze(['north', 'south']),
+  }),
+  completionLabel: 'Both lanes mapped and output balanced',
+  grainSupply: Object.freeze({
+    incomingRateTonnesPerMinute: 18,
+    transportCapacityTonnesPerMinute: 12,
+    initialInSystemTonnes: 0,
+  }),
+  chuteAllocation: Object.freeze({
+    initialAllocations: Object.freeze({
+      north: 50,
+      south: 50,
+    }),
+    chutes: Object.freeze([
+      Object.freeze({
+        id: 'north',
+        label: 'NORTH CHUTE',
+        targetFlowTonnesPerMinute: 7.2,
+      }),
+      Object.freeze({
+        id: 'south',
+        label: 'SOUTH CHUTE',
+        targetFlowTonnesPerMinute: 4.8,
+      }),
+    ]),
+  }),
+  hoppers: Object.freeze([
+    Object.freeze({
+      id: 'west-auger',
+      label: 'WEST AUGER',
+      x: 410,
+      y: 480,
+      interactionRadius: 64,
+      clogAfterTonnes: 18,
+    }),
+    Object.freeze({
+      id: 'east-auger',
+      label: 'EAST AUGER',
+      x: 550,
+      y: 480,
+      interactionRadius: 64,
+      clogAfterTonnes: 30,
+    }),
+  ]),
+  defaultStationId: 'west-lane-station',
+  sensorStations: Object.freeze([
+    Object.freeze({
+      id: 'west-lane-station',
+      label: 'WEST LANE SENSOR',
+      x: 350,
+      y: 500,
+      sensorOrigin: Object.freeze({ x: 363, y: 471 }),
+      facingAngle: -Math.PI / 2,
+      interactionRadius: 64,
+      calibration: Object.freeze({
+        range: 220,
+        coneHalfAngleDegrees: 3,
+        mapDwellSeconds: 0.6,
+        keyboardTurnRate: 3.2,
+        mouseTurnRate: 7,
+      }),
+    }),
+    Object.freeze({
+      id: 'east-lane-station',
+      label: 'EAST LANE SENSOR',
+      x: 610,
+      y: 500,
+      sensorOrigin: Object.freeze({ x: 623, y: 471 }),
+      facingAngle: -Math.PI / 2,
+      interactionRadius: 64,
+      calibration: Object.freeze({
+        range: 220,
+        coneHalfAngleDegrees: 3,
+        mapDwellSeconds: 0.6,
+        keyboardTurnRate: 3.2,
+        mouseTurnRate: 7,
+      }),
+    }),
+  ]),
+});

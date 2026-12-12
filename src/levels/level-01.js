@@ -5,6 +5,9 @@ export const LEVEL_01 = Object.freeze({
   id: 'level-01',
   number: 1,
   name: 'Training Room',
+  environmentLayout: 'training',
+  playerSpawn: Object.freeze({ x: 440, y: 508 }),
+  timeLimitSeconds: null,
   objective: 'Map every hidden heat source',
   heatSources: TRAINING_HEAT_SOURCES,
   mappingObjective: Object.freeze({

@@ -39,10 +39,16 @@ export class CanvasRenderer {
     activeStation = null,
     stations = [],
     hoppers = [],
+    environmentLayout = 'training',
   } = {}) {
     const ctx = this.context;
     ctx.clearRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-    renderEnvironment(ctx, { activeStation, stations, hoppers });
+    renderEnvironment(ctx, {
+      activeStation,
+      stations,
+      hoppers,
+      layout: environmentLayout,
+    });
     for (const actor of actors) actor.draw(ctx);
     this.#drawDebugGrid(ctx);
     if (this.debugGrid) this.#drawCoordinates(ctx);

@@ -32,6 +32,8 @@ function validateBalancingObjective(objective, chuteDefinitions) {
   });
 }
 
+const FLOW_MATCH_TOLERANCE = 1e-9;
+
 /** Evaluates configured level objectives without depending on the DOM or renderer. */
 export class LevelObjectiveEvaluator {
   #mappingObjective;
@@ -86,7 +88,7 @@ export class LevelObjectiveEvaluator {
         const configured = Number.isFinite(target) && target >= 0;
         const matched = configured
           && Number.isFinite(current?.currentFlowTonnesPerMinute)
-          && current.currentFlowTonnesPerMinute === target;
+          && Math.abs(current.currentFlowTonnesPerMinute - target) <= FLOW_MATCH_TOLERANCE;
         return { chuteId, configured, matched };
       });
       const matchedCount = targetResults.filter((result) => result.matched).length;
