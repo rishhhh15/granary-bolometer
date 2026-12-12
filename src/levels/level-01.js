@@ -20,6 +20,7 @@ export const LEVEL_01 = Object.freeze({
     transportCapacityTonnesPerMinute: 12,
     initialInSystemTonnes: 0,
   }),
+  hoppers: Object.freeze([]),
   defaultStationId: 'training-station-a',
   sensorStations: Object.freeze([
     Object.freeze({

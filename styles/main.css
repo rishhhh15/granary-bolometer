@@ -107,6 +107,8 @@ h1 span { color: var(--amber); }
 .supply-telemetry__item { display: flex; min-width: 0; flex-direction: column; justify-content: center; gap: 5px; padding: 8px 12px; border-left: 1px solid var(--line-dim); }
 .supply-telemetry__item:first-child { border-left: 0; }
 .supply-telemetry__item strong { color: var(--paper); font: 600 17px/1 var(--font-ui); letter-spacing: .04em; }
+.hopper-warning { margin: -4px 0 10px; padding: 9px 12px; border: 1px solid rgb(220 118 92 / 50%); background: rgb(68 32 25 / 48%); color: #ff9a7e; font-size: 9px; line-height: 1.5; letter-spacing: .06em; }
+.hopper-warning[hidden] { display: none; }
 
 .viewport-frame { padding: 0 10px; border: 1px solid #3c443d; background: #111512; box-shadow: 0 12px 35px rgb(0 0 0 / 22%); }
 .viewport-frame__rail { display: flex; height: 25px; align-items: center; justify-content: space-between; color: #788177; font-size: 8px; letter-spacing: .08em; }

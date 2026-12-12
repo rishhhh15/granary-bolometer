@@ -33,7 +33,7 @@ export class GrainSupplySystem {
     this.reset();
   }
 
-  update(deltaSeconds) {
+  update(deltaSeconds, { transportBlocked = false } = {}) {
     if (!Number.isFinite(deltaSeconds) || deltaSeconds < 0) {
       throw new RangeError('Grain supply delta must be a non-negative finite number.');
     }
@@ -45,8 +45,9 @@ export class GrainSupplySystem {
 
     const incomingTonnes = this.config.incomingRateTonnesPerMinute * deltaSeconds / 60;
     const availableTonnes = this.inSystemTonnes + incomingTonnes;
-    const transportLimitTonnes = this.config.transportCapacityTonnesPerMinute
-      * deltaSeconds / 60;
+    const transportLimitTonnes = transportBlocked
+      ? 0
+      : this.config.transportCapacityTonnesPerMinute * deltaSeconds / 60;
     const movedTonnes = Math.min(availableTonnes, transportLimitTonnes);
 
     this.totalIncomingTonnes += incomingTonnes;

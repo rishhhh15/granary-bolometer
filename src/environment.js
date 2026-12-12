@@ -699,11 +699,39 @@ function drawSensorStation(ctx, station, active) {
   ctx.restore();
 }
 
-export function renderEnvironment(ctx, { activeStation = null, stations = [] } = {}) {
+function drawCloggedHopper(ctx, hopper) {
+  ctx.save();
+  ctx.translate(hopper.x, hopper.y);
+  ctx.strokeStyle = '#dc765c';
+  ctx.fillStyle = 'rgba(25, 13, 10, 0.9)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#f08c70';
+  ctx.font = 'bold 14px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('!', 0, 0);
+  ctx.font = '8px monospace';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(`CLOG · ${hopper.label}`, 0, -18);
+  ctx.restore();
+}
+
+export function renderEnvironment(ctx, {
+  activeStation = null,
+  stations = [],
+  hoppers = [],
+} = {}) {
   drawBackground(ctx);
   drawMidground(ctx);
   drawForeground(ctx);
   for (const station of stations) {
     drawSensorStation(ctx, station, activeStation?.id === station.id);
+  }
+  for (const hopper of hoppers) {
+    if (hopper.state === 'clogged') drawCloggedHopper(ctx, hopper);
   }
 }

@@ -4,6 +4,8 @@ import { CanvasRenderer, WORLD_HEIGHT, WORLD_WIDTH } from './renderer.js';
 import { LEVEL_01 } from './levels/level-01.js';
 import { BolometerSystem } from './systems/bolometer.js';
 import { GrainSupplySystem } from './systems/grain-supply.js';
+import { AugerHopperSystem } from './systems/auger-hopper.js';
+import { getNearestOperatorInteraction } from './systems/operator-interaction.js';
 import { Player } from './systems/player.js';
 
 const MAX_DELTA_SECONDS = 0.05;
@@ -28,11 +30,12 @@ function initializeGame() {
   const grainIncomingRate = document.querySelector('#grain-incoming-rate');
   const grainMovingRate = document.querySelector('#grain-moving-rate');
   const grainInSystem = document.querySelector('#grain-in-system');
+  const hopperWarning = document.querySelector('#hopper-warning');
   if (!sensorStatus || !sensorIndicator || !heatMapValue || !heatMapMeter
     || !overlayKicker || !overlayTitle || !overlayBody
     || !levelName || !levelStatus || !objectiveProgress
     || !objectiveTitle || !objectiveDescription
-    || !grainIncomingRate || !grainMovingRate || !grainInSystem) {
+    || !grainIncomingRate || !grainMovingRate || !grainInSystem || !hopperWarning) {
     throw new Error('Required bolometer HUD elements are missing.');
   }
 
@@ -42,6 +45,7 @@ function initializeGame() {
   const player = new Player();
   const bolometer = new BolometerSystem(LEVEL_01);
   const grainSupply = new GrainSupplySystem(LEVEL_01.grainSupply);
+  const hoppers = new AugerHopperSystem(LEVEL_01.hoppers);
   let animationFrame = 0;
   let previousTime = null;
   let autoPaused = false;
@@ -102,6 +106,16 @@ function initializeGame() {
     if (grainMovingRate.textContent !== movingRateText) grainMovingRate.textContent = movingRateText;
     if (grainInSystem.textContent !== inSystemText) grainInSystem.textContent = inSystemText;
 
+    const warning = hoppers.getWarning(player.getPosition());
+    hopperWarning.hidden = warning === null;
+    if (warning) {
+      if (hopperWarning.textContent !== warning.message) {
+        hopperWarning.textContent = warning.message;
+      }
+    } else if (hopperWarning.textContent) {
+      hopperWarning.textContent = '';
+    }
+
     const indicatorText = isMenu
       ? 'READY'
       : state === GAME_STATE.PLAYING
@@ -115,6 +129,7 @@ function initializeGame() {
       actors,
       activeStation: sensor.activeStation,
       stations: sensor.availableStations,
+      hoppers: hoppers.getState(),
     });
   }
 
@@ -122,6 +137,7 @@ function initializeGame() {
     player.reset();
     bolometer.reset(player.getSensorOrigin(), LEVEL_01.defaultStationId);
     grainSupply.reset();
+    hoppers.reset();
     states.setState(GAME_STATE.PLAYING);
   }
 
@@ -156,13 +172,22 @@ function initializeGame() {
       return;
     }
     if (states.state === GAME_STATE.PLAYING) {
-      grainSupply.update(deltaSeconds);
+      grainSupply.update(deltaSeconds, { transportBlocked: hoppers.hasCloggedHoppers() });
+      hoppers.update(grainSupply.getState());
       player.update(deltaSeconds, controls.movement);
       if (interactPressed) {
-        const nearestStation = bolometer.getNearestStation(player.getPosition());
-        if (nearestStation) {
-          player.deployToStation(nearestStation);
-          bolometer.deployToStation(nearestStation.id);
+        const interaction = getNearestOperatorInteraction(player.getPosition(), {
+          hoppers,
+          bolometer,
+        });
+        if (interaction?.type === 'hopper') {
+          hoppers.recover(
+            interaction.target.id,
+            grainSupply.getState().totalMovedTonnes,
+          );
+        } else if (interaction?.type === 'station') {
+          player.deployToStation(interaction.target);
+          bolometer.deployToStation(interaction.target.id);
         }
       }
       bolometer.update(deltaSeconds, controls, player.getSensorOrigin());
@@ -233,6 +258,7 @@ function initializeGame() {
     getPlayerPosition() { return player.getPosition(); },
     getBolometerState() { return bolometer.getState(); },
     getGrainSupplyState() { return grainSupply.getState(); },
+    getAugerHopperState() { return hoppers.getState(); },
     getSensorStations() { return bolometer.getStations(); },
     getLevel() {
       return Object.freeze({

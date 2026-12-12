@@ -73,6 +73,7 @@
               <strong><span id="grain-in-system">0.0</span><span class="telemetry__unit">t</span></strong>
             </div>
           </section>
+          <p id="hopper-warning" class="hopper-warning" role="alert" aria-live="assertive" hidden></p>
 
           <div class="viewport-frame">
             <div class="viewport-frame__rail viewport-frame__rail--top" aria-hidden="true"><span>CAM 01</span><span>CHAMBER FEED</span><span>— —</span></div>
@@ -152,10 +153,10 @@
               <div><dt><kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd></dt><dd>Keyboard sensor aim</dd></div>
               <div><dt><kbd>SPACE</kbd></dt><dd>Deploy / restart after success</dd></div>
               <div><dt><kbd>R</kbd></dt><dd>Instant restart</dd></div>
-              <div><dt><kbd>E</kbd></dt><dd>Station interaction</dd></div>
+              <div><dt><kbd>E</kbd></dt><dd>Recover hopper / deploy station</dd></div>
               <div><dt><kbd>ESC</kbd></dt><dd>Reserved for pause</dd></div>
             </dl>
-            <p class="controls-card__note">Move near a station and press E to deploy. Mouse or IJKL aims; WASD or arrows move.</p>
+            <p class="controls-card__note">Move near a clogged hopper and press E to recover; otherwise E deploys a nearby sensor station.</p>
           </section>
 
           <section class="state-panel panel" aria-label="Game state presentation">
@@ -171,7 +172,7 @@
 
       <footer class="footer-bar">
         <span><i class="footer-bar__dot" aria-hidden="true"></i> G1129 <b>·</b> GRANARY BOLOMETER</span>
-        <span>INDUSTRIAL THERMAL SURVEY SYSTEM <b>///</b> PHASE 13</span>
+        <span>INDUSTRIAL THERMAL SURVEY SYSTEM <b>///</b> PHASE 14</span>
         <span>© FIELD SYSTEMS <b>—</b> TRAINING INTERFACE</span>
       </footer>
     </main>

@@ -2,7 +2,7 @@
 
 G1129 is a 2D HTML5 Canvas arcade game in development. The player operates radiant bolometer sensors in terraced grain elevators, locating hidden heat sources in dark chambers while keeping grain moving through two competing output chutes.
 
-> **Project status:** Phase 13 (grain supply simulation). The Training Room retains its validated heat-mapping objective and Phase 11 sensor station, and now simulates configurable grain input, transport throughput, and in-system quantity while play is active. The Level 1 rates are provisional tuning values, not official requirements. Level 2, hopper hazards, and chute allocation are not implemented.
+> **Project status:** Phase 14 (auger hopper hazards). The Training Room retains its validated heat-mapping objective, Phase 11 sensor station, and Phase 13 grain-flow simulation, but remains hazard-free. Configurable hopper hazards can clog from transported grain flow, warn the operator, and block transport until recovered with E near the affected hopper. Level 2 and chute allocation are not implemented.
 
 ## Game concept
 
@@ -10,7 +10,7 @@ The first playable level is the Training Room: align the bolometer to reveal and
 
 ## Project architecture
 
-The game is dependency-free and organized by responsibility. The runtime, renderer, input layer, operator movement, bolometer, mapping-objective, and grain-supply systems are implemented; hopper hazards and chute-allocation systems remain planned.
+The game is dependency-free and organized by responsibility. The runtime, renderer, input layer, operator movement, bolometer, mapping-objective, grain-supply, and auger-hopper systems are implemented; chute-allocation systems remain planned.
 
 ```text
 granary-bolometer/
@@ -41,6 +41,7 @@ granary-bolometer/
 - **CSS (`styles/`):** Handle page layout, responsive sizing, typography, menus, HUD, focus indicators, and state overlays. Canvas world rendering remains in JavaScript.
 - **JavaScript (`src/`):** Own input, simulation, state transitions, level data, rendering coordination, and gameplay rules. Keep systems small and communicate through explicit game/session data rather than coupling everything to the DOM.
 - **Grain supply (`src/systems/grain-supply.js`):** Convert configured rates and elapsed seconds into incoming and transported tonnes, retaining the uncapped remainder in-system. Level 1's provisional rates are 18 tonnes/min incoming and 12 tonnes/min transport capacity; they are tuning values rather than project requirements.
+- **Auger hoppers (`src/systems/auger-hopper.js`):** Configured hoppers clog after their configured amount of grain has moved since the last recovery. Any clogged hopper blocks the current shared transport flow. The operator can approach a clogged hopper and press E to recover it; a nearby clogged hopper takes priority over sensor-station deployment. Clog thresholds are level tuning, not official requirements. The Training Room has no configured hoppers.
 - **Assets (`assets/`):** Store only required, licensed art, audio, and fonts. Keep asset loading separate from simulation and provide graceful handling for missing optional media.
 - **Documentation:** Keep this README aligned with what exists. Proposed paths above may be adjusted if implementation shows a simpler structure is more maintainable.
 
@@ -62,8 +63,8 @@ State changes should be centralized so that pausing, restarting, and moving betw
 - **Heat sources:** The training setup has two data-driven hidden sources. A source must be within the 440-unit range and radius-aware alignment cone for 0.32 seconds before it is mapped; losing alignment resets incomplete scan progress, while mapped sources remain recorded.
 - **Bolometer alignment:** Live lock feedback turns cyan on a valid target, shows a reticle and mapped-source marker, and updates the thermal-map HUD. Detection progress is evaluated against a level-configured mapping objective.
 - **Heat-mapping objectives:** Levels define an objective id, title, description, completion label, objective type, and target sources. `map-all` requires every target source; `map-count` requires a configured number of targets. Validation prevents duplicate or unknown targets. Level 1 uses `map-all` for its two sources.
-- **Auger hopper hazards:** Hoppers can clog and disrupt supply flow. Track their operational/clogged state and provide understandable warning and recovery interactions once designed.
-- **Supply throughput:** The standalone grain-supply system tracks total incoming grain, total moved grain, the current moving rate, and uncapped in-system quantity using elapsed time. Supply updates only while the level is playing and resets with the level. Level 1 currently uses provisional values of 18 tonnes/min incoming, 12 tonnes/min maximum transport, and 0 tonnes initial in-system; these are tunable configuration, not official requirements. Storage limits, clogging, chute allocation, and failure behavior are not part of this phase.
+- **Auger hopper hazards:** Configured hoppers transition from operational to clogged after their configured amount of grain has moved since recovery. Clogs block the shared transport flow, display a persistent HUD warning and Canvas marker, and can be recovered by approaching the affected hopper and pressing E. E prioritizes the nearest in-range clogged hopper; when none is in range, the existing nearby sensor-station deployment remains available. Level 1 has no configured hoppers and remains hazard-free. Clogs add no timer, failure condition, or penalty.
+- **Supply throughput:** The standalone grain-supply system tracks total incoming grain, total moved grain, the current moving rate, and uncapped in-system quantity using elapsed time. Supply updates only while the level is playing and resets with the level. Level 1 currently uses provisional values of 18 tonnes/min incoming, 12 tonnes/min maximum transport, and 0 tonnes initial in-system; these are tunable configuration, not official requirements. Clogs suspend transport while incoming grain continues to accumulate without a storage limit. Chute allocation and balancing remain unimplemented.
 - **Two output chutes:** Competing destinations that receive allocated supply. Level objectives should require balancing their throughput, with clear feedback about current and target flow.
 - **Two levels:** Use level data for distinct chamber/terrace layouts, source placements, hazard parameters, and objectives. Do not duplicate core simulation logic to create level differences.
 - **Level 1 objective:** The Training Room completes when all configured heat sources are mapped. The HUD count and meter reflect mapped sources only, and the completion overlay offers replay. It has no timer or hazards, so no failure condition is active; R restarts the level instantly.
@@ -72,7 +73,7 @@ Remaining scoring rules and failure conditions for later hazard-based levels wil
 
 ## Controls
 
-Keyboard input is captured while the game view is focused. WASD or arrow keys move the operator, mouse or IJKL aim the bolometer, and Space or a primary click deploys from the menu. E deploys at a nearby configured sensor station. Escape/P remain reserved for future pause behavior:
+Keyboard input is captured while the game view is focused. WASD or arrow keys move the operator, mouse or IJKL aim the bolometer, and Space or a primary click deploys from the menu. E recovers a nearby clogged hopper, or deploys at a nearby sensor station if no clogged hopper is in range. Escape/P remain reserved for future pause behavior:
 
 | Input | Action |
 | --- | --- |
@@ -81,10 +82,10 @@ Keyboard input is captured while the game view is focused. WASD or arrow keys mo
 | IJKL | Aim in cardinal/diagonal directions; hold steady to map |
 | Left mouse button or Space | Deploy from the menu; restart after completion |
 | R | Restart the current Training Room attempt |
-| E | Deploy at the nearest sensor station within its interaction radius |
+| E | Recover nearest in-range clogged hopper; otherwise deploy at nearby sensor station |
 | Escape or P | Reserved for future pause behavior |
 
-The current scheme avoids movement conflicts: WASD/arrows move the operator, mouse/IJKL aim, and Space or primary click deploys from the menu or restarts after completion. R restarts during play. E deploys the operator at a nearby sensor station; Escape/P remain reserved and do not pause the game.
+The current scheme avoids movement conflicts: WASD/arrows move the operator, mouse/IJKL aim, and Space or primary click deploys from the menu or restarts after completion. R restarts during play. E recovers the nearest in-range clogged hopper, or deploys the operator at a nearby sensor station when no clogged hopper is in range; Escape/P remain reserved and do not pause the game.
 
 ## Development roadmap (20 phases)
 
@@ -103,7 +104,7 @@ Each phase should be reviewed before starting the next. This roadmap describes i
 11. **Level-specific sensor arrays:** Add per-level sensor stations, deployment and calibration parameters. *(Complete: Level 1 defines one validated Training Station, E deploys it within interaction range, and the bolometer uses station-specific range, cone, dwell, and turn-rate calibration.)*
 12. **Heat mapping objectives:** Connect detected sources to level-specific mapping requirements and progression. *(Complete: validated `map-all` and `map-count` objective evaluation, Level 1 target configuration, objective HUD feedback, and objective-driven completion.)*
 13. **Grain supply simulation:** Model supply flow and measurable throughput across the elevator. *(Complete: configurable elapsed-time grain accounting, incoming and moving-rate readouts, in-system quantity, and reset/pause-state integration. Level 1 calibration values are provisional.)*
-14. **Auger hopper hazards:** Implement clog states, warnings, and player recovery interactions.
+14. **Auger hopper hazards:** Implement clog states, warnings, and player recovery interactions. *(Complete: configurable flow-threshold clogs block grain transport, provide HUD/Canvas warnings, and recover through context-sensitive E interaction. Level 1 remains configured without hazards.)*
 15. **Competing output chutes:** Implement two destinations, allocation controls, and flow feedback.
 16. **Level objectives and progression:** Connect mapping and balancing objectives to level completion, next-level flow, victory, and failure.
 17. **HUD and menus:** Build clear status, objective, pause, level-complete, victory, and game-over interfaces.
