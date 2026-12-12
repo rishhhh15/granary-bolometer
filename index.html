@@ -113,6 +113,15 @@
               <div><span class="section-heading__index">02</span><h2 id="throughput-title">OUTPUT THROUGHPUT</h2></div>
               <span class="section-heading__unit">TONNES / MIN</span>
             </div>
+            <div class="chute-legend" aria-label="Chute measurement legend">
+              <span><strong>ALLOCATION SHARE (%)</strong><small>Slider · share of transported grain</small></span>
+              <span><strong>CURRENT FLOW BAR</strong><small>Actual flow / shared capacity</small></span>
+            </div>
+            <div class="chute-routing" role="group" aria-label="Shared transported grain is allocated to both output chutes">
+              <span class="chute-routing__source">SHARED TRANSPORT</span>
+              <span class="chute-routing__destination chute-routing__destination--north"><i aria-hidden="true">↙</i> NORTH CHUTE</span>
+              <span class="chute-routing__destination chute-routing__destination--south">SOUTH CHUTE <i aria-hidden="true">↘</i></span>
+            </div>
             <div class="chutes">
               <div class="chute">
                 <div class="chute__label"><span class="chute__lamp" aria-hidden="true"></span><span id="north-chute-label">NORTH CHUTE</span><span id="north-chute-status" class="chute__status">IDLE</span></div>
@@ -121,7 +130,10 @@
                   <input id="north-chute-allocation" type="range" min="0" max="100" step="1" value="50" aria-label="North chute allocation percentage" aria-describedby="north-chute-allocation-value">
                   <output id="north-chute-allocation-value" for="north-chute-allocation">50%</output>
                 </label>
-                <div class="chute__track" aria-hidden="true"><span id="north-chute-track"></span></div>
+                <div class="chute__flow-meter">
+                  <span class="chute__flow-label">FLOW / SHARED CAPACITY</span>
+                  <div class="chute__track" aria-hidden="true"><span id="north-chute-track"></span></div>
+                </div>
                 <div class="chute__reading"><span class="chute__reading-label">CURRENT</span><strong><span id="north-chute-flow">0.0</span><small>t/min</small></strong></div>
                 <div class="chute__target"><span>TARGET</span><strong id="north-chute-target">Not configured</strong></div>
               </div>
@@ -133,7 +145,10 @@
                   <input id="south-chute-allocation" type="range" min="0" max="100" step="1" value="50" aria-label="South chute allocation percentage" aria-describedby="south-chute-allocation-value">
                   <output id="south-chute-allocation-value" for="south-chute-allocation">50%</output>
                 </label>
-                <div class="chute__track" aria-hidden="true"><span id="south-chute-track"></span></div>
+                <div class="chute__flow-meter">
+                  <span class="chute__flow-label">FLOW / SHARED CAPACITY</span>
+                  <div class="chute__track" aria-hidden="true"><span id="south-chute-track"></span></div>
+                </div>
                 <div class="chute__reading"><span class="chute__reading-label">CURRENT</span><strong><span id="south-chute-flow">0.0</span><small>t/min</small></strong></div>
                 <div class="chute__target"><span>TARGET</span><strong id="south-chute-target">Not configured</strong></div>
               </div>

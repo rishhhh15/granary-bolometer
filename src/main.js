@@ -14,6 +14,7 @@ import {
   ChuteAllocationSystem,
   formatChuteTargetFlow,
 } from './systems/chute-allocation.js';
+import { getChuteFlowStatus } from './chute-presentation.js';
 import { LevelObjectiveEvaluator } from './systems/level-objectives.js';
 import { getNearestOperatorInteraction } from './systems/operator-interaction.js';
 import { Player } from './systems/player.js';
@@ -123,6 +124,7 @@ function initializeGame() {
     const sensor = bolometer.getState();
     const detectedSourceIds = new Set(sensor.detectedSources.map((source) => source.id));
     const hasUnmappedLock = sensor.lockedSourceIds.some((id) => !detectedSourceIds.has(id));
+    const transportBlocked = hoppers.hasCloggedHoppers();
     const chuteStates = chuteAllocation.getState().chutes;
     const levelObjectives = levelObjectiveEvaluator.evaluate({
       mapping: sensor.mapping,
@@ -253,7 +255,10 @@ function initializeGame() {
       const allocationValue = String(chute.allocationPercent);
       const currentFlowText = chute.currentFlowTonnesPerMinute.toFixed(1);
       const targetFlowText = formatChuteTargetFlow(chute.targetFlowTonnesPerMinute);
-      const statusText = chute.currentFlowTonnesPerMinute > 0 ? 'FLOWING' : 'IDLE';
+      const statusText = getChuteFlowStatus(
+        chute.currentFlowTonnesPerMinute,
+        transportBlocked,
+      );
       const trackWidth = grain.transportCapacityTonnesPerMinute > 0
         ? Math.min(
           chute.currentFlowTonnesPerMinute / grain.transportCapacityTonnesPerMinute * 100,
@@ -279,6 +284,10 @@ function initializeGame() {
       if (elements.status.textContent !== statusText) {
         elements.status.textContent = statusText;
       }
+      elements.status.classList.toggle(
+        'chute__status--blocked',
+        statusText === 'BLOCKED',
+      );
       const trackStyleWidth = `${trackWidth}%`;
       if (elements.track.style.width !== trackStyleWidth) {
         elements.track.style.width = trackStyleWidth;
