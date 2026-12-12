@@ -1,34 +1,38 @@
 # G1129: Granary Bolometer
 
-G1129 is a planned 2D HTML5 Canvas arcade game. The player operates radiant bolometer sensors in terraced grain elevators, locating hidden heat sources in dark chambers while keeping grain moving through two competing output chutes.
+G1129 is a 2D HTML5 Canvas arcade game in development. The player operates radiant bolometer sensors in terraced grain elevators, locating hidden heat sources in dark chambers while keeping grain moving through two competing output chutes.
 
-> **Project status:** Phase 07 (player interaction). The HTML/CSS interface, Canvas engine, layered grain-elevator environment, keyboard/pointer input, and bounded operator movement are in place. Sensor aiming and level mechanics have not been implemented.
+> **Project status:** Phase 09 (Level 1 Training Room). The first playable level starts from the menu, asks the player to detect and map both configured heat sources, completes on full mapping, and supports instant restart. Level 2 and the remaining grain-flow mechanics are not implemented.
 
 ## Game concept
 
-Each level asks the player to align bolometer sensors to reveal and map hidden heat sources, manage grain supply through a limited-capacity system, and deal with clogged auger hoppers. The player must balance throughput between two output chutes while meeting the level's objectives. The game is intended to have two distinct playable levels with different layouts and challenge parameters; their exact designs will be established during implementation.
+The first playable level is the Training Room: align the bolometer to reveal and map both configured heat sources. Later levels will add grain supply, clogged augers, and two competing output chutes. Level 2 is not implemented yet.
 
-## Proposed project architecture
+## Project architecture
 
-Keep the game dependency-free and organized by responsibility as implementation begins. The following tree is a plan, not a description of files that already exist:
+The game is dependency-free and organized by responsibility. The runtime, renderer, input layer, operator movement, and bolometer system are implemented; level and grain-flow systems remain planned.
 
 ```text
 granary-bolometer/
-├── index.html          # Canvas host, accessible UI shell, stylesheet and script entry points
-├── styles/
-│   └── main.css        # Responsive layout, menus, HUD and overlays
-├── src/
-│   ├── main.js          # Startup and coordination of the game loop and state transitions
-│   ├── game.js          # Session lifecycle and shared game rules
-│   ├── input.js         # Keyboard/pointer input mapping
-│   ├── renderer.js      # Canvas drawing, camera and visual effects
-│   ├── levels.js        # Data/configuration for the two levels
-│   └── systems/         # Focused player, sensor, heat, hopper and chute logic
-├── assets/
-│   ├── images/          # Original or properly licensed raster artwork
-│   ├── audio/           # Original or properly licensed sound effects and music
-│   └── fonts/           # Properly licensed local fonts, if needed
-└── README.md
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ index.html          # Canvas host, accessible UI shell, stylesheet and script entry points
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ styles/
+Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ main.css        # Responsive layout, menus, HUD and overlays
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ src/
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ main.js          # Startup and coordination of the game loop and state transitions
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ game.js          # Session lifecycle and shared game rules
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ input.js         # Keyboard/pointer input mapping
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ renderer.js      # Canvas drawing, camera and visual effects
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ levels.js        # Data/configuration for the two levels
+│   ├── levels/         # Level configuration and objectives
+│   │   └── level-01.js # Training Room heat sources and objective
+â”‚   â”œâ”€â”€ systems/         # Focused gameplay systems
+â”‚   â”‚   â”œâ”€â”€ player.js    # Bounded operator movement and sensor mounting point
+â”‚   â”‚   â””â”€â”€ bolometer.js # Reusable aiming, heat detection and thermal-map progress
+Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ assets/
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ images/          # Original or properly licensed raster artwork
+Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ audio/           # Original or properly licensed sound effects and music
+Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ fonts/           # Properly licensed local fonts, if needed
+Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ README.md
 ```
 
 ### File and folder responsibilities
@@ -52,30 +56,33 @@ State changes should be centralized so that pausing, restarting, and moving betw
 
 ## Planned gameplay systems
 
-- **Player:** Represent the operator's controllable actions and interaction limits. The first implementation should keep movement and interaction rules consistent across levels.
-- **Radiant sensors:** Aimable devices that emit a readable beam or scan to expose chamber information. Their reach, cadence, and interaction model remain design decisions for implementation.
-- **Heat sources:** Hidden level entities revealed or mapped by sensor coverage. Give each source an explicit detection state and level objective relationship.
-- **Bolometer alignment:** A focused interaction for adjusting sensor direction/position and reading alignment feedback. Alignment should be legible and should drive detection, rather than act as decorative UI.
+- **Player:** The operator moves within chamber bounds and carries the bolometer; restarting resets position and velocity.
+- **Radiant sensors:** The reusable bolometer rotates toward the mouse pointer or IJKL keyboard aim, emits a visible narrow scan cone, and has a configurable 440 logical-unit range.
+- **Heat sources:** The training setup has two data-driven hidden sources. A source is detected only while within range and inside the beam's radius-aware alignment cone; mapped sources remain recorded after the sensor moves away.
+- **Bolometer alignment:** Live lock feedback turns cyan on a valid target, shows a reticle and mapped-source marker, and updates the thermal-map HUD. Detection progress is available to future level objectives through the system state.
 - **Auger hopper hazards:** Hoppers can clog and disrupt supply flow. Track their operational/clogged state and provide understandable warning and recovery interactions once designed.
 - **Supply throughput:** Track grain entering and moving through the elevator so that hopper behavior and chute allocation have a shared, understandable flow model.
 - **Two output chutes:** Competing destinations that receive allocated supply. Level objectives should require balancing their throughput, with clear feedback about current and target flow.
 - **Two levels:** Use level data for distinct chamber/terrace layouts, source placements, hazard parameters, and objectives. Do not duplicate core simulation logic to create level differences.
+- **Level 1 objective:** The Training Room completes when all configured heat sources are mapped. It has no timer or hazards, so no failure condition is active; R restarts the level instantly.
 
-All numeric tuning, exact controls, scoring, and failure thresholds are intentionally undecided at this foundation phase.
+Remaining scoring rules and failure conditions for later hazard-based levels will be established in their gameplay phases.
 
-## Proposed controls
+## Controls
 
-Keyboard input is captured while the game view is focused. Movement and menu deployment are active; sensor and station actions remain planned for later phases:
+Keyboard input is captured while the game view is focused. WASD or arrow keys move the operator, mouse or IJKL aim the bolometer, and Space or a primary click deploys from the menu. E and Escape/P are mapped inputs but do not yet operate stations or pause the game:
 
-| Input | Proposed action |
+| Input | Action |
 | --- | --- |
 | Arrow keys or WASD | Move the operator within the chamber bounds |
-| Mouse or arrow keys | Aim the selected radiant sensor |
-| Left mouse button or Space | Deploy from the menu; future sensor/station activation |
-| E | Interact with a nearby hopper or station |
-| Escape or P | Pause or resume |
+| Mouse movement | Aim the radiant bolometer at the pointer |
+| IJKL | Aim the bolometer in cardinal/diagonal directions |
+| Left mouse button or Space | Deploy from the menu; restart after completion |
+| R | Restart the current Training Room attempt |
+| E | Reserved for future station interaction |
+| Escape or P | Reserved for future pause behavior |
 
-The final scheme should avoid conflicting actions, support keyboard use, and display its bindings in the menu or help overlay.
+The current scheme avoids movement conflicts: WASD/arrows move the operator, mouse/IJKL aim, and Space or primary click deploys from the menu or restarts after completion. R restarts during play. E and Escape/P remain reserved and do not yet operate stations or pause the game.
 
 ## Development roadmap (20 phases)
 
@@ -88,11 +95,11 @@ Each phase should be reviewed before starting the next. This roadmap describes i
 5. **Input layer:** Add keyboard and pointer handling, focus behavior, and proposed control mapping. *(Complete: focused keyboard commands and pointer coordinates are normalized to the logical Canvas.)*
 6. **Canvas renderer:** Establish coordinate spaces, scaling, draw ordering, and a readable dark-chamber visual baseline. *(Complete: industrial environment rendered through layered background, midground, and foreground passes.)*
 7. **Player interaction:** Implement the operator's movement or station interaction model according to finalized requirements. *(Complete: smooth two-axis movement with chamber bounds and a Canvas-rendered operator.)*
-8. **Level data model:** Define reusable level configuration and the two distinct chamber layouts.
-9. **Terraced elevator geometry:** Render and interact with chamber and terrace structures from level data.
-10. **Radiant sensor entities:** Add sensor placement, selection, and lifecycle.
-11. **Bolometer alignment:** Implement aiming/alignment feedback and sensor activation rules.
-12. **Heat-source detection:** Add hidden heat-source state, scan coverage, reveal/map feedback, and objective tracking.
+8. **Bolometer sensor system:** Implement reusable radiant-sensor aiming, alignment feedback, hidden-source detection, and thermal-map progress. *(Complete: mouse/IJKL aiming and two configurable training heat sources.)*
+9. **Level 1 Training Room:** Implement a playable first level with a map-all-sources objective, completion state, briefing, and instant restart. *(Complete: both configured sources must be detected; this hazard-free room has no failure trigger.)*
+10. **Terraced elevator geometry:** Render and interact with chamber and terrace structures from level data.
+11. **Level-specific sensor arrays:** Add per-level sensor stations, deployment and calibration parameters.
+12. **Heat mapping objectives:** Connect detected sources to level-specific mapping requirements and progression.
 13. **Grain supply simulation:** Model supply flow and measurable throughput across the elevator.
 14. **Auger hopper hazards:** Implement clog states, warnings, and player recovery interactions.
 15. **Competing output chutes:** Implement two destinations, allocation controls, and flow feedback.

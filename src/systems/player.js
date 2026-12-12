@@ -137,4 +137,16 @@ export class Player {
   getPosition() {
     return { x: this.x, y: this.y };
   }
+
+  reset() {
+    this.x = 440;
+    this.y = 508;
+    this.velocityX = 0;
+    this.velocityY = 0;
+    this.facing = 1;
+  }
+
+  getSensorOrigin() {
+    return { x: this.x + this.facing * 13, y: this.y - 29 };
+  }
 }

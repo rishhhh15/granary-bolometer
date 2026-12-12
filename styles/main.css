@@ -122,6 +122,7 @@ h1 span { color: var(--amber); }
 .viewport-coordinate { left: 15px; }
 .viewport-tag { top: 16px; right: 15px; color: var(--amber); }
 .viewport-message { position: absolute; z-index: 4; top: 49%; left: 50%; display: flex; width: min(310px, 70%); flex-direction: column; align-items: center; transform: translate(-50%, -50%); text-align: center; }
+.viewport-message[hidden] { display: none; }
 .viewport-message__glyph { display: flex; align-items: end; gap: 3px; height: 21px; margin-bottom: 13px; }
 .viewport-message__glyph i { display: block; width: 3px; border: 1px solid var(--amber-dim); }
 .viewport-message__glyph i:nth-child(1) { height: 8px; }.viewport-message__glyph i:nth-child(2) { height: 16px; border-color: var(--amber); box-shadow: var(--glow-amber); }.viewport-message__glyph i:nth-child(3) { height: 11px; }

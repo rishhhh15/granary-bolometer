@@ -5,7 +5,12 @@ const KEY_BINDINGS = Object.freeze({
   moveDown: ['KeyS', 'ArrowDown'],
   moveLeft: ['KeyA', 'ArrowLeft'],
   moveRight: ['KeyD', 'ArrowRight'],
+  aimUp: ['KeyI'],
+  aimDown: ['KeyK'],
+  aimLeft: ['KeyJ'],
+  aimRight: ['KeyL'],
   activate: ['Space'],
+  restart: ['KeyR'],
   interact: ['KeyE'],
   pause: ['Escape', 'KeyP'],
 });
@@ -31,6 +36,7 @@ export class InputController {
   #worldWidth;
   #worldHeight;
   #pressedCodes = new Set();
+  #aimSource = 'mouse';
   #pointer = { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT / 2, inside: false, primaryDown: false };
 
   constructor(canvas, {
@@ -70,6 +76,12 @@ export class InputController {
   #onKeyDown = (event) => {
     if (!this.#canvasHasFocus(event) || isEditableTarget(event.target) || !isBoundCode(event.code)) return;
     this.#pressedCodes.add(event.code);
+    if (KEY_BINDINGS.aimUp.includes(event.code)
+      || KEY_BINDINGS.aimDown.includes(event.code)
+      || KEY_BINDINGS.aimLeft.includes(event.code)
+      || KEY_BINDINGS.aimRight.includes(event.code)) {
+      this.#aimSource = 'keyboard';
+    }
     if (PREVENT_DEFAULT_CODES.has(event.code)) event.preventDefault();
   };
 
@@ -86,10 +98,12 @@ export class InputController {
   };
 
   #onPointerMove = (event) => {
+    this.#aimSource = 'mouse';
     this.#updatePointer(event);
   };
 
   #onPointerDown = (event) => {
+    this.#aimSource = 'mouse';
     this.#updatePointer(event);
     if (event.button !== 0) return;
     this.#pointer.primaryDown = true;
@@ -138,10 +152,15 @@ export class InputController {
       moveY /= magnitude;
     }
 
+    const aimX = Number(isPressed('aimRight')) - Number(isPressed('aimLeft'));
+    const aimY = Number(isPressed('aimDown')) - Number(isPressed('aimUp'));
+
     return {
       movement: { x: moveX, y: moveY },
+      aim: { x: aimX, y: aimY, source: this.#aimSource },
       actions: {
         activate: isPressed('activate') || this.#pointer.primaryDown,
+        restart: isPressed('restart'),
         interact: isPressed('interact'),
         pause: isPressed('pause'),
       },

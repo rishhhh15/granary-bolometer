@@ -1,6 +1,8 @@
 import { GAME_STATE, GameStateManager } from './game.js';
 import { InputController } from './input.js';
 import { CanvasRenderer, WORLD_HEIGHT, WORLD_WIDTH } from './renderer.js';
+import { LEVEL_01 } from './levels/level-01.js';
+import { BolometerSystem } from './systems/bolometer.js';
 import { Player } from './systems/player.js';
 
 const MAX_DELTA_SECONDS = 0.05;
@@ -8,19 +10,85 @@ const MAX_DELTA_SECONDS = 0.05;
 function initializeGame() {
   const canvas = document.querySelector('#game-canvas');
   if (!canvas) throw new Error('Required game canvas #game-canvas was not found.');
+  const menuOverlay = document.querySelector('#menu-overlay');
+  if (!menuOverlay) throw new Error('Required menu overlay #menu-overlay was not found.');
+  const sensorStatus = document.querySelector('#sensor-status');
+  const sensorIndicator = document.querySelector('#sensor-status-indicator');
+  const heatMapValue = document.querySelector('#heat-map-value');
+  const heatMapMeter = document.querySelector('#heat-map-meter');
+  const overlayKicker = document.querySelector('#menu-overlay-kicker');
+  const overlayTitle = document.querySelector('#menu-overlay-title');
+  const overlayBody = document.querySelector('#menu-overlay-body');
+  const levelName = document.querySelector('#level-name');
+  const levelStatus = document.querySelector('#level-status');
+  const objectiveProgress = document.querySelector('#objective-progress');
+  if (!sensorStatus || !sensorIndicator || !heatMapValue || !heatMapMeter
+    || !overlayKicker || !overlayTitle || !overlayBody
+    || !levelName || !levelStatus || !objectiveProgress) {
+    throw new Error('Required bolometer HUD elements are missing.');
+  }
 
   const renderer = new CanvasRenderer(canvas, { debugGrid: false });
   const input = new InputController(canvas);
   const states = new GameStateManager();
   const player = new Player();
+  const bolometer = new BolometerSystem({ heatSources: LEVEL_01.heatSources });
   let animationFrame = 0;
   let previousTime = null;
   let autoPaused = false;
   let running = true;
+  let wasActivateDown = false;
+  let wasRestartDown = false;
 
   function renderCurrentState() {
-    const actors = states.state === GAME_STATE.PLAYING ? [player] : [];
-    renderer.render(states.state, { actors });
+    const state = states.state;
+    const sensor = bolometer.getState();
+    const isMenu = state === GAME_STATE.MENU;
+    const isComplete = state === GAME_STATE.LEVEL_COMPLETE;
+    menuOverlay.hidden = !isMenu && !isComplete;
+    overlayKicker.textContent = isComplete ? `LEVEL 0${LEVEL_01.number} / COMPLETE` : `LEVEL 0${LEVEL_01.number} / ${LEVEL_01.name.toUpperCase()}`;
+    overlayTitle.textContent = isComplete ? 'THERMAL MAP COMPLETE' : 'SPACE OR CLICK TO DEPLOY';
+    overlayBody.textContent = isComplete
+      ? 'All heat sources mapped · Press R or Space to restart'
+      : 'Map every hidden heat source · Mouse or IJKL to aim';
+
+    levelName.textContent = `LEVEL 0${LEVEL_01.number} / ${LEVEL_01.name.toUpperCase()}`;
+    levelStatus.textContent = isComplete ? 'Assignment complete' : isMenu ? 'Ready for deployment' : 'Survey active';
+    objectiveProgress.textContent = `${sensor.detectedCount} / ${sensor.totalSources} SOURCES MAPPED`;
+
+    const statusText = state === GAME_STATE.MENU
+      ? `${LEVEL_01.objective} · ready`
+      : state === GAME_STATE.PLAYING
+        ? sensor.feedback
+        : state === GAME_STATE.LEVEL_COMPLETE
+          ? 'Training Room complete · all heat sources mapped'
+        : state === GAME_STATE.PAUSED
+          ? 'Survey paused · progress preserved'
+          : state.replaceAll('_', ' ');
+    if (sensorStatus.textContent !== statusText) sensorStatus.textContent = statusText;
+
+    const progressPercent = Math.round(sensor.progress * 100);
+    const progressText = String(progressPercent);
+    if (heatMapValue.textContent !== progressText) heatMapValue.textContent = progressText;
+    const meterWidth = `${progressPercent}%`;
+    if (heatMapMeter.style.width !== meterWidth) heatMapMeter.style.width = meterWidth;
+
+    const indicatorText = isMenu
+      ? 'READY'
+      : state === GAME_STATE.PLAYING
+        ? sensor.lockedSourceIds.length ? 'THERMAL LOCK' : 'SCANNING'
+        : isComplete ? 'MAP COMPLETE'
+        : state === GAME_STATE.PAUSED ? 'STANDBY' : state.replaceAll('_', ' ');
+    if (sensorIndicator.textContent !== indicatorText) sensorIndicator.textContent = indicatorText;
+
+    const actors = state === GAME_STATE.PLAYING || isComplete ? [player, bolometer] : [];
+    renderer.render(state, { actors });
+  }
+
+  function startOrRestartLevel() {
+    player.reset();
+    bolometer.reset(player.getSensorOrigin());
+    states.setState(GAME_STATE.PLAYING);
   }
 
   function resizeCanvas() {
@@ -34,10 +102,31 @@ function initializeGame() {
 
   function update(deltaSeconds) {
     const controls = input.getState();
-    if (states.state === GAME_STATE.MENU && controls.actions.activate) {
-      states.setState(GAME_STATE.PLAYING);
+    const activatePressed = controls.actions.activate && !wasActivateDown;
+    const restartPressed = controls.actions.restart && !wasRestartDown;
+    wasActivateDown = controls.actions.activate;
+    wasRestartDown = controls.actions.restart;
+
+    if (states.state === GAME_STATE.MENU && activatePressed) {
+      startOrRestartLevel();
+      return;
     }
-    if (states.state === GAME_STATE.PLAYING) player.update(deltaSeconds, controls.movement);
+    const canRestart = states.state === GAME_STATE.PLAYING
+      ? restartPressed
+      : (states.state === GAME_STATE.LEVEL_COMPLETE || states.state === GAME_STATE.GAME_OVER)
+        && (restartPressed || activatePressed);
+    if (canRestart) {
+      startOrRestartLevel();
+      return;
+    }
+    if (states.state === GAME_STATE.PLAYING) {
+      player.update(deltaSeconds, controls.movement);
+      bolometer.update(deltaSeconds, controls, player.getSensorOrigin());
+      const objective = bolometer.getState();
+      if (objective.totalSources > 0 && objective.detectedCount === objective.totalSources) {
+        states.setState(GAME_STATE.LEVEL_COMPLETE);
+      }
+    }
   }
 
   function frame(timestamp) {
@@ -98,6 +187,8 @@ function initializeGame() {
     get coordinateSystem() { return Object.freeze({ width: WORLD_WIDTH, height: WORLD_HEIGHT }); },
     getInputState() { return input.getState(); },
     getPlayerPosition() { return player.getPosition(); },
+    getBolometerState() { return bolometer.getState(); },
+    getLevel() { return Object.freeze({ id: LEVEL_01.id, name: LEVEL_01.name, objective: LEVEL_01.objective }); },
     setState(nextState) { return states.setState(nextState); },
     setDebugGrid(enabled) {
       renderer.debugGrid = Boolean(enabled);
