@@ -17,7 +17,7 @@
         </a>
         <div class="topbar__status" aria-label="System status">
           <span class="status-light" aria-hidden="true"></span>
-          <span>FACILITY STANDBY</span>
+          <span id="facility-status">FACILITY STANDBY</span>
           <span class="topbar__separator" aria-hidden="true"></span>
           <span class="topbar__build">TRAINING BAY 01</span>
         </div>
@@ -41,16 +41,8 @@
           <section class="telemetry" aria-label="Game telemetry">
             <div class="telemetry__item telemetry__mission">
               <span class="telemetry__label">MISSION</span>
-              <strong>— — —</strong>
+              <strong>THERMAL SURVEY</strong>
               <span class="telemetry__note" id="sensor-status" role="status" aria-live="polite">Awaiting deployment</span>
-            </div>
-            <div class="telemetry__item">
-              <span class="telemetry__label">SCORE</span>
-              <strong class="telemetry__value">000<span class="telemetry__unit">PTS</span></strong>
-            </div>
-            <div class="telemetry__item">
-              <span class="telemetry__label">ELAPSED</span>
-              <strong class="telemetry__value">00<span class="telemetry__unit">:</span>00</strong>
             </div>
             <div class="telemetry__item telemetry__mapping">
               <span class="telemetry__label">THERMAL MAP</span>
@@ -78,21 +70,29 @@
           <div class="viewport-frame">
             <div class="viewport-frame__rail viewport-frame__rail--top" aria-hidden="true"><span>CAM 01</span><span>CHAMBER FEED</span><span>— —</span></div>
             <div class="viewport">
-              <canvas id="game-canvas" width="960" height="600" tabindex="0" aria-label="Level 1 Training Room. Move the operator, aim the radiant bolometer, and map all heat sources. Press R to restart." aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight I J K L Space R E Escape P" role="img">
+              <canvas id="game-canvas" width="960" height="600" tabindex="0" aria-label="Level 1 Training Room. Move the operator, aim the radiant bolometer, and map all heat sources. Press Escape or P to pause, or R to restart." aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight I J K L Space R E Escape P" role="img">
                 Your browser does not support the HTML canvas. The game view requires a canvas-capable browser.
               </canvas>
-              <div class="canvas-overlay" aria-hidden="true">
-                <span class="scanline"></span>
-                <span class="reticle reticle--one"></span>
-                <span class="reticle reticle--two"></span>
-                <span class="viewport-coordinate">00° 00′ N<br>00° 00′ E</span>
-                <span class="viewport-tag" id="sensor-status-indicator">NO SIGNAL</span>
-                <div id="menu-overlay" class="viewport-message">
+              <div class="canvas-overlay">
+                <span class="scanline" aria-hidden="true"></span>
+                <span class="reticle reticle--one" aria-hidden="true"></span>
+                <span class="reticle reticle--two" aria-hidden="true"></span>
+                <span class="viewport-coordinate" aria-hidden="true">00° 00′ N<br>00° 00′ E</span>
+                <span class="viewport-tag" id="sensor-status-indicator" aria-hidden="true">NO SIGNAL</span>
+                <div id="menu-overlay" class="viewport-message" role="dialog" aria-labelledby="menu-overlay-title" aria-describedby="menu-overlay-body" hidden>
                   <span class="viewport-message__glyph" aria-hidden="true"><i></i><i></i><i></i></span>
                   <span class="viewport-message__kicker" id="menu-overlay-kicker">LEVEL 01 / TRAINING ROOM</span>
-                  <strong id="menu-overlay-title">SPACE OR CLICK TO DEPLOY</strong>
+                  <strong id="menu-overlay-title">GRANARY BOLOMETER</strong>
                   <span class="viewport-message__rule"></span>
-                  <span class="viewport-message__body" id="menu-overlay-body">Aim with mouse or IJKL · Hold steady on a heat source to map</span>
+                  <span class="viewport-message__body" id="menu-overlay-body">Map every hidden heat source. Align the bolometer and hold steady to scan.</span>
+                  <div class="menu-actions" role="group" aria-label="Game actions">
+                    <button id="menu-action-start" class="menu-action" type="button">Start Game</button>
+                    <button id="menu-action-resume" class="menu-action" type="button" hidden>Resume</button>
+                    <button id="menu-action-main-menu" class="menu-action menu-action--secondary" type="button" hidden>Main Menu</button>
+                    <button id="menu-action-replay" class="menu-action" type="button" hidden>Replay</button>
+                    <button id="menu-action-victory-replay" class="menu-action" type="button" hidden>Replay Training Room</button>
+                    <button id="menu-action-game-over-restart" class="menu-action" type="button" hidden>Restart Training Room</button>
+                  </div>
                 </div>
                 <div class="silo-silhouette" aria-hidden="true">
                   <span class="silo-silhouette__roof"></span>
@@ -103,7 +103,7 @@
                 </div>
               </div>
             </div>
-            <div class="viewport-frame__rail viewport-frame__rail--bottom" aria-hidden="true"><span>SECTOR 00 / 00</span><span>THERMAL ARRAY <b>OFFLINE</b></span><span>G1129</span></div>
+            <div class="viewport-frame__rail viewport-frame__rail--bottom" aria-hidden="true"><span>SECTOR 00 / 00</span><span>THERMAL ARRAY <b id="array-status">STANDBY</b></span><span>G1129</span></div>
           </div>
 
           <section class="chute-panel" aria-labelledby="throughput-title">
@@ -164,10 +164,10 @@
               <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Operator movement</dd></div>
               <div><dt><span class="mouse-key" aria-hidden="true"></span></dt><dd>Aim selected sensor</dd></div>
               <div><dt><kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd></dt><dd>Keyboard sensor aim</dd></div>
-              <div><dt><kbd>SPACE</kbd></dt><dd>Deploy / restart after success</dd></div>
+              <div><dt><kbd>SPACE</kbd></dt><dd>Deploy / replay after completion</dd></div>
               <div><dt><kbd>R</kbd></dt><dd>Instant restart</dd></div>
               <div><dt><kbd>E</kbd></dt><dd>Recover hopper / deploy station</dd></div>
-              <div><dt><kbd>ESC</kbd></dt><dd>Reserved for pause</dd></div>
+              <div><dt><kbd>ESC</kbd><kbd>P</kbd></dt><dd>Pause while playing</dd></div>
             </dl>
             <p class="controls-card__note">Move near a clogged hopper and press E to recover; otherwise E deploys a nearby sensor station.</p>
           </section>
@@ -175,9 +175,9 @@
           <section class="state-panel panel" aria-label="Game state presentation">
             <div class="panel__head"><span class="panel__number">04 / SYSTEM STATES</span></div>
             <div class="state-list">
-              <div><span class="state-list__icon state-list__icon--amber" aria-hidden="true">Ⅱ</span><span><b>PAUSED</b><small>Operations suspended</small></span><span class="state-list__marker">—</span></div>
-              <div><span class="state-list__icon" aria-hidden="true">✓</span><span><b>VICTORY</b><small>Survey complete</small></span><span class="state-list__marker">—</span></div>
-              <div><span class="state-list__icon state-list__icon--warn" aria-hidden="true">!</span><span><b>GAME OVER</b><small>Operation terminated</small></span><span class="state-list__marker">—</span></div>
+              <div><span class="state-list__icon state-list__icon--amber" aria-hidden="true">Ⅱ</span><span><b>PAUSED</b><small>Progress preserved</small></span><span class="state-list__marker">—</span></div>
+              <div><span class="state-list__icon" aria-hidden="true">✓</span><span><b>VICTORY</b><small>Reserved · no trigger</small></span><span class="state-list__marker">—</span></div>
+              <div><span class="state-list__icon state-list__icon--warn" aria-hidden="true">!</span><span><b>GAME OVER</b><small>Reserved · no failure rule</small></span><span class="state-list__marker">—</span></div>
             </div>
           </section>
         </aside>
@@ -185,7 +185,7 @@
 
       <footer class="footer-bar">
         <span><i class="footer-bar__dot" aria-hidden="true"></i> G1129 <b>·</b> GRANARY BOLOMETER</span>
-        <span>INDUSTRIAL THERMAL SURVEY SYSTEM <b>///</b> PHASE 14</span>
+        <span>INDUSTRIAL THERMAL SURVEY SYSTEM <b>///</b> PHASE 17</span>
         <span>© FIELD SYSTEMS <b>—</b> TRAINING INTERFACE</span>
       </footer>
     </main>

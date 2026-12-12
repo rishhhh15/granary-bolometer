@@ -2,7 +2,7 @@
 
 G1129 is a 2D HTML5 Canvas arcade game in development. The player operates radiant bolometer sensors in terraced grain elevators, locating hidden heat sources in dark chambers while keeping grain moving through two competing output chutes.
 
-> **Project status:** Phase 16 (level objective evaluation). The Training Room retains its validated map-all objective, sensor station, grain-flow simulation, and hazard-free configuration. Level completion now requires every objective configured for that level. Level 1 has no balancing objective and both chute target rates remain unset; Level 2 progression, victory, and failure conditions are not implemented.
+> **Project status:** Phase 17 (HUD and menus). The Training Room retains its validated map-all objective, sensor station, grain-flow simulation, and hazard-free configuration. Level completion requires every objective configured for that level. Level 1 has no balancing objective and both chute target rates remain unset. Level 2, next-level progression, a victory trigger, and failure conditions are not implemented.
 
 ## Game concept
 
@@ -14,32 +14,32 @@ The game is dependency-free and organized by responsibility. The runtime, render
 
 ```text
 granary-bolometer/
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ index.html          # Canvas host, accessible UI shell, stylesheet and script entry points
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ styles/
-Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ main.css        # Responsive layout, menus, HUD and overlays
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ src/
-Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ main.js          # Startup and coordination of the game loop and state transitions
-Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ game.js          # Session lifecycle and shared game rules
-Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ input.js         # Keyboard/pointer input mapping
-Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ renderer.js      # Canvas drawing, camera and visual effects
-Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ levels.js        # Data/configuration for the two levels
+├── index.html          # Canvas host, accessible UI shell, stylesheet and script entry points
+├── styles/
+│   └── main.css        # Responsive layout, menus, HUD and overlays
+├── src/
+│   ├── main.js          # Startup and coordination of the game loop and state transitions
+│   ├── game.js          # Session lifecycle and shared game rules
+│   ├── input.js         # Keyboard/pointer input mapping
+│   ├── renderer.js      # Canvas drawing, camera and visual effects
+│   ├── levels.js        # Data/configuration for the two levels
 │   ├── levels/         # Level configuration and objectives
 │   │   └── level-01.js # Training Room heat sources and objective
-â”‚   â”œâ”€â”€ systems/         # Focused gameplay systems
-â”‚   â”‚   â”œâ”€â”€ player.js    # Bounded operator movement and sensor mounting point
-â”‚   â”‚   â””â”€â”€ bolometer.js # Reusable aiming, heat detection and thermal-map progress
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ assets/
-Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ images/          # Original or properly licensed raster artwork
-Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ audio/           # Original or properly licensed sound effects and music
-Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ fonts/           # Properly licensed local fonts, if needed
-Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ README.md
+│   ├── systems/         # Focused gameplay systems
+│   │   ├── player.js    # Bounded operator movement and sensor mounting point
+│   │   └── bolometer.js # Reusable aiming, heat detection and thermal-map progress
+├── assets/
+│   ├── images/          # Original or properly licensed raster artwork
+│   ├── audio/           # Original or properly licensed sound effects and music
+│   └── fonts/           # Properly licensed local fonts, if needed
+└── README.md
 ```
 
 ### File and folder responsibilities
 
 - **HTML (`index.html`):** Provide the document structure, game canvas, accessible labels, and semantic containers for menus and status overlays. It should load the CSS and JavaScript entry point, not contain game rules.
 - **CSS (`styles/`):** Handle page layout, responsive sizing, typography, menus, HUD, focus indicators, and state overlays. Canvas world rendering remains in JavaScript.
-- **JavaScript (`src/`):** Own input, simulation, state transitions, level data, rendering coordination, and gameplay rules. Keep systems small and communicate through explicit game/session data rather than coupling everything to the DOM.
+- **JavaScript (`src/`):** Own input, simulation, state transitions, level data, rendering coordination, and gameplay rules. Keep systems small and communicate through explicit game/session data rather than coupling everything to the DOM. `menu-controller.js` controls state-specific overlay actions and binds button handlers once.
 - **Grain supply (`src/systems/grain-supply.js`):** Convert configured rates and elapsed seconds into incoming and transported tonnes, retaining the uncapped remainder in-system. Level 1's provisional rates are 18 tonnes/min incoming and 12 tonnes/min transport capacity; they are tuning values rather than project requirements.
 - **Auger hoppers (`src/systems/auger-hopper.js`):** Configured hoppers clog after their configured amount of grain has moved since the last recovery. Any clogged hopper blocks the current shared transport flow. The operator can approach a clogged hopper and press E to recover it; a nearby clogged hopper takes priority over sensor-station deployment. Clog thresholds are level tuning, not official requirements. The Training Room has no configured hoppers.
 - **Chute allocation (`src/systems/chute-allocation.js`):** Exactly two configured output chutes split only the grain actually transported by the shared supply system. Their accessible percentage controls always total 100%; each chute reports current flow and its level-configured target, or “Not configured” when the target is null. Level 1 starts at a neutral 50/50 allocation with both targets unset; the allocation is a flow-control setting, not a balancing objective. A clogged hopper blocks transport to both chutes. No chute capacity, penalty, or failure behavior is implemented.
@@ -49,12 +49,12 @@ granary-bolometer/
 
 ## Proposed game states
 
-- **Menu:** Show the game title and start or resume entry points. No active level simulation runs.
+- **Menu:** Show the game title and Start Game action. No active level simulation runs.
 - **Playing:** Advance the active level, accept player input, update hazards and throughput, and check objective/failure conditions.
-- **Paused:** Freeze simulation and provide a clear route back to playing or to the menu.
-- **Level complete:** Freeze the completed level and show its result and a route to the next level or replay.
-- **Victory:** Show completion after both levels' objectives are met, with a replay route.
-- **Game over:** Show the failure outcome and a restart route. Define concrete failure conditions during gameplay design.
+- **Paused:** Escape or P pauses a playing level. Simulation freezes; Resume preserves progress, while Main Menu abandons and resets the current attempt before returning to the menu. Switching away from the tab still auto-pauses and resumes on return.
+- **Level complete:** Freeze the completed level, show the result, and offer Replay. No Next Level action is shown because Level 2 does not exist.
+- **Victory:** A presentation screen is prepared with a replay route, but no victory trigger or final-game completion rule exists; normal gameplay cannot enter this state.
+- **Game over:** A presentation screen is prepared with a restart route, but no failure conditions or triggers exist; normal gameplay cannot enter this state.
 
 State changes should be centralized so that pausing, restarting, and moving between levels reset or preserve only the intended data.
 
@@ -76,20 +76,20 @@ Remaining scoring rules and failure conditions for later hazard-based levels wil
 
 ## Controls
 
-Keyboard input is captured while the game view is focused. WASD or arrow keys move the operator, mouse or IJKL aim the bolometer, and Space or a primary click deploys from the menu. Use the accessible range controls in the output panel to adjust each chute's allocation; changing either control sets the other to the complementary percentage. E recovers a nearby clogged hopper, or deploys at a nearby sensor station if no clogged hopper is in range. Escape/P remain reserved for future pause behavior:
+Keyboard input is captured while the game view is focused. WASD or arrow keys move the operator, mouse or IJKL aim the bolometer, and Space or a primary click deploys from the main menu. Use the accessible range controls in the output panel to adjust each chute's allocation; changing either control sets the other to the complementary percentage. E recovers a nearby clogged hopper, or deploys at a nearby sensor station if no clogged hopper is in range. Escape or P pauses while playing:
 
 | Input | Action |
 | --- | --- |
 | Arrow keys or WASD | Move the operator within the chamber bounds |
 | Mouse movement | Aim; hold the beam on a source to map it |
 | IJKL | Aim in cardinal/diagonal directions; hold steady to map |
-| Left mouse button or Space | Deploy from the menu; restart after completion |
+| Left mouse button or Space | Deploy from the main menu; restart after completion |
 | R | Restart the current Training Room attempt |
 | E | Recover nearest in-range clogged hopper; otherwise deploy at nearby sensor station |
 | Output panel sliders | Set either chute's allocation; the other receives the remaining percentage |
-| Escape or P | Reserved for future pause behavior |
+| Escape or P | Pause while playing |
 
-The current scheme avoids movement conflicts: WASD/arrows move the operator, mouse/IJKL aim, and Space or primary click deploys from the menu or restarts after completion. R restarts during play. The output panel sliders adjust allocation without changing those bindings. E recovers the nearest in-range clogged hopper, or deploys the operator at a nearby sensor station when no clogged hopper is in range; Escape/P remain reserved and do not pause the game.
+The current scheme avoids movement conflicts: WASD/arrows move the operator, mouse/IJKL aim, and Space or primary click deploys from the main menu or restarts after completion. R restarts during play. Escape or P pauses while playing; Resume returns to the same attempt without resetting it, while Main Menu abandons and resets the attempt before returning to the start screen. The output panel sliders adjust allocation without changing those bindings. E recovers the nearest in-range clogged hopper, or deploys the operator at a nearby sensor station when no clogged hopper is in range. Automatic tab-hidden pause and resume remain enabled.
 
 ## Development roadmap (20 phases)
 
@@ -111,7 +111,7 @@ Each phase should be reviewed before starting the next. This roadmap describes i
 14. **Auger hopper hazards:** Implement clog states, warnings, and player recovery interactions. *(Complete: configurable flow-threshold clogs block grain transport, provide HUD/Canvas warnings, and recover through context-sensitive E interaction. Level 1 remains configured without hazards.)*
 15. **Competing output chutes:** Implement two destinations, allocation controls, and flow feedback. *(Complete: configurable north/south chutes split actual transported grain; accessible controls maintain a 100% total, current and target flow are shown, and Level 1 targets remain explicitly unconfigured.)*
 16. **Level objectives and progression:** Connect mapping and balancing objectives to level completion, next-level flow, victory, and failure. *(Partial: reusable objective evaluation gates level completion on every configured objective. Level 1 remains map-all only; Level 2, next-level progression, victory, and failure conditions remain unimplemented.)*
-17. **HUD and menus:** Build clear status, objective, pause, level-complete, victory, and game-over interfaces.
+17. **HUD and menus:** Build clear status, objective, pause, level-complete, victory, and game-over interfaces. *(Complete: readable mission and mapping HUD, grain/hopper/chute telemetry, Start Game menu, pause/resume/main-menu controls, Level Complete with Replay, and prepared Victory/Game Over presentations. No score or timer values are invented. Level 2, next-level progression, victory triggers, and failure conditions remain unimplemented.)*
 18. **Audio and visual polish:** Add licensed/original feedback effects and improve readability, animation, and presentation.
 19. **Balance and quality review:** Tune both levels and review usability, accessibility, performance, and edge cases.
 20. **Release preparation:** Verify the final build, document controls and known limitations, and prepare the release/commit notes.

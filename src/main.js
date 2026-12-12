@@ -1,4 +1,9 @@
-import { GAME_STATE, GameStateManager } from './game.js';
+import {
+  GAME_STATE,
+  GameStateManager,
+  isGameplaySimulationActive,
+  runGameplayUpdate,
+} from './game.js';
 import { InputController } from './input.js';
 import { CanvasRenderer, WORLD_HEIGHT, WORLD_WIDTH } from './renderer.js';
 import { LEVEL_01 } from './levels/level-01.js';
@@ -12,6 +17,11 @@ import {
 import { LevelObjectiveEvaluator } from './systems/level-objectives.js';
 import { getNearestOperatorInteraction } from './systems/operator-interaction.js';
 import { Player } from './systems/player.js';
+import {
+  getMenuActionsForState,
+  getMenuScreen,
+  MenuController,
+} from './menu-controller.js';
 
 const MAX_DELTA_SECONDS = 0.05;
 
@@ -20,6 +30,16 @@ function initializeGame() {
   if (!canvas) throw new Error('Required game canvas #game-canvas was not found.');
   const menuOverlay = document.querySelector('#menu-overlay');
   if (!menuOverlay) throw new Error('Required menu overlay #menu-overlay was not found.');
+  const facilityStatus = document.querySelector('#facility-status');
+  const arrayStatus = document.querySelector('#array-status');
+  const menuButtons = {
+    start: document.querySelector('#menu-action-start'),
+    resume: document.querySelector('#menu-action-resume'),
+    mainMenu: document.querySelector('#menu-action-main-menu'),
+    replay: document.querySelector('#menu-action-replay'),
+    victoryReplay: document.querySelector('#menu-action-victory-replay'),
+    gameOverRestart: document.querySelector('#menu-action-game-over-restart'),
+  };
   const sensorStatus = document.querySelector('#sensor-status');
   const sensorIndicator = document.querySelector('#sensor-status-indicator');
   const heatMapValue = document.querySelector('#heat-map-value');
@@ -57,11 +77,12 @@ function initializeGame() {
       track: document.querySelector('#south-chute-track'),
     },
   };
-  if (!sensorStatus || !sensorIndicator || !heatMapValue || !heatMapMeter
+  if (!facilityStatus || !arrayStatus || !sensorStatus || !sensorIndicator || !heatMapValue || !heatMapMeter
     || !overlayKicker || !overlayTitle || !overlayBody
     || !levelName || !levelStatus || !objectiveProgress
     || !objectiveTitle || !objectiveDescription || !balancingObjectiveStatus
     || !grainIncomingRate || !grainMovingRate || !grainInSystem || !hopperWarning
+    || Object.values(menuButtons).some((button) => !button)
     || Object.values(chuteHud).some((elements) => (
       Object.values(elements).some((element) => !element)
     ))) {
@@ -84,6 +105,7 @@ function initializeGame() {
   let wasActivateDown = false;
   let wasRestartDown = false;
   let wasInteractDown = false;
+  let menuController;
 
   function renderCurrentState() {
     const state = states.state;
@@ -97,13 +119,29 @@ function initializeGame() {
       .find((objective) => objective.type === 'balancing');
     const isMenu = state === GAME_STATE.MENU;
     const isComplete = state === GAME_STATE.LEVEL_COMPLETE;
-    menuOverlay.hidden = !isMenu && !isComplete;
+    const isPaused = state === GAME_STATE.PAUSED;
+    const isVictory = state === GAME_STATE.VICTORY;
+    const isGameOver = state === GAME_STATE.GAME_OVER;
+    menuOverlay.hidden = state === GAME_STATE.PLAYING;
     menuOverlay.classList.toggle('viewport-message--complete', isComplete);
-    overlayKicker.textContent = isComplete ? `LEVEL 0${LEVEL_01.number} / COMPLETE` : `LEVEL 0${LEVEL_01.number} / ${LEVEL_01.name.toUpperCase()}`;
-    overlayTitle.textContent = isComplete ? levelObjectives.completionLabel.toUpperCase() : 'SPACE OR CLICK TO DEPLOY';
-    overlayBody.textContent = isComplete
-      ? `${sensor.mapping.detectedCount}/${sensor.mapping.requiredCount} targets mapped · all configured objectives complete · R or Space to survey again`
-      : 'Aim with mouse or IJKL · Hold steady on a heat source to map';
+    menuOverlay.classList.toggle('viewport-message--paused', isPaused);
+    menuOverlay.classList.toggle('viewport-message--victory', isVictory);
+    menuOverlay.classList.toggle('viewport-message--game-over', isGameOver);
+    menuController.render(state);
+
+    const overlayContent = getMenuScreen(state, {
+      levelNumber: LEVEL_01.number,
+      levelName: LEVEL_01.name,
+      objectiveDescription: LEVEL_01.mappingObjective.description,
+      detectedCount: sensor.mapping.detectedCount,
+      requiredCount: sensor.mapping.requiredCount,
+      completionLabel: levelObjectives.completionLabel,
+    });
+    if (overlayContent) {
+      overlayKicker.textContent = overlayContent.kicker;
+      overlayTitle.textContent = overlayContent.title;
+      overlayBody.textContent = overlayContent.body;
+    }
 
     levelName.textContent = `LEVEL 0${LEVEL_01.number} / ${LEVEL_01.name.toUpperCase()}`;
     const activeStation = sensor.activeStation;
@@ -144,6 +182,32 @@ function initializeGame() {
           ? 'Survey paused · progress preserved'
           : state.replaceAll('_', ' ');
     if (sensorStatus.textContent !== statusText) sensorStatus.textContent = statusText;
+    const facilityStatusText = state === GAME_STATE.MENU
+      ? 'FACILITY STANDBY'
+      : state === GAME_STATE.PLAYING
+        ? 'FACILITY ACTIVE'
+        : state === GAME_STATE.PAUSED
+          ? 'OPERATIONS PAUSED'
+          : state === GAME_STATE.LEVEL_COMPLETE
+            ? 'LEVEL COMPLETE'
+            : state === GAME_STATE.VICTORY
+              ? 'VICTORY PRESENTATION'
+              : 'GAME OVER PRESENTATION';
+    if (facilityStatus.textContent !== facilityStatusText) {
+      facilityStatus.textContent = facilityStatusText;
+    }
+    const arrayStatusText = state === GAME_STATE.MENU
+      ? 'STANDBY'
+      : state === GAME_STATE.PLAYING
+        ? 'ACTIVE'
+        : state === GAME_STATE.PAUSED
+          ? 'PAUSED'
+          : state === GAME_STATE.LEVEL_COMPLETE
+            ? 'COMPLETE'
+            : 'RESERVED';
+    if (arrayStatus.textContent !== arrayStatusText) {
+      arrayStatus.textContent = arrayStatusText;
+    }
 
     const progressPercent = Math.round(sensor.mapping.progress * 100);
     const progressText = String(progressPercent);
@@ -226,14 +290,37 @@ function initializeGame() {
     });
   }
 
-  function startOrRestartLevel() {
+  function resetLevelSystems() {
     player.reset();
     bolometer.reset(player.getSensorOrigin(), LEVEL_01.defaultStationId);
     grainSupply.reset();
     chuteAllocation.reset();
     hoppers.reset();
+  }
+
+  function startOrRestartLevel() {
+    resetLevelSystems();
     states.setState(GAME_STATE.PLAYING);
   }
+
+  function returnToMenu() {
+    resetLevelSystems();
+    states.setState(GAME_STATE.MENU);
+  }
+
+  function focusStateAction(state) {
+    if (isGameplaySimulationActive(state)) {
+      canvas.focus?.({ preventScroll: true });
+      return;
+    }
+    const firstAction = getMenuActionsForState(state)[0];
+    menuButtons[firstAction]?.focus?.({ preventScroll: true });
+  }
+
+  menuController = new MenuController(menuButtons, states, {
+    startLevel: startOrRestartLevel,
+    returnToMenu,
+  });
 
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
@@ -253,6 +340,7 @@ function initializeGame() {
     wasRestartDown = controls.actions.restart;
     wasInteractDown = controls.actions.interact;
 
+    if (states.handlePauseInput(controls.actions.pause)) return;
     if (states.state === GAME_STATE.MENU && activatePressed) {
       startOrRestartLevel();
       return;
@@ -265,7 +353,7 @@ function initializeGame() {
       startOrRestartLevel();
       return;
     }
-    if (states.state === GAME_STATE.PLAYING) {
+    runGameplayUpdate(states.state, () => {
       grainSupply.update(deltaSeconds, { transportBlocked: hoppers.hasCloggedHoppers() });
       hoppers.update(grainSupply.getState());
       chuteAllocation.update(grainSupply.getState());
@@ -292,7 +380,7 @@ function initializeGame() {
         chutes: chuteAllocation.getState().chutes,
       });
       states.completeLevelIfReady(levelObjectives);
-    }
+    });
   }
 
   function frame(timestamp) {
@@ -341,7 +429,10 @@ function initializeGame() {
   observer?.observe(canvas);
   window.addEventListener('resize', resizeCanvas, { passive: true });
   document.addEventListener('visibilitychange', handleVisibilityChange);
-  states.subscribe(renderCurrentState);
+  states.subscribe((nextState) => {
+    renderCurrentState();
+    focusStateAction(nextState);
+  });
 
   function setNorthAllocation() {
     chuteAllocation.setAllocationPercent('north', Number(chuteHud.north.allocation.value));
@@ -388,6 +479,7 @@ function initializeGame() {
       stopLoop();
       observer?.disconnect();
       input.destroy();
+      menuController.destroy();
       chuteHud.north.allocation.removeEventListener('input', setNorthAllocation);
       chuteHud.south.allocation.removeEventListener('input', setSouthAllocation);
       window.removeEventListener('resize', resizeCanvas);
