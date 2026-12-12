@@ -34,10 +34,10 @@ export class CanvasRenderer {
     this.context.setTransform(width / WORLD_WIDTH, 0, 0, height / WORLD_HEIGHT, 0, 0);
   }
 
-  render(_state, { actors = [] } = {}) {
+  render(_state, { actors = [], activeStation = null, stations = [] } = {}) {
     const ctx = this.context;
     ctx.clearRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-    renderEnvironment(ctx);
+    renderEnvironment(ctx, { activeStation, stations });
     for (const actor of actors) actor.draw(ctx);
     this.#drawDebugGrid(ctx);
     if (this.debugGrid) this.#drawCoordinates(ctx);

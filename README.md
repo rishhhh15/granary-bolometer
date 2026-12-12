@@ -2,7 +2,7 @@
 
 G1129 is a 2D HTML5 Canvas arcade game in development. The player operates radiant bolometer sensors in terraced grain elevators, locating hidden heat sources in dark chambers while keeping grain moving through two competing output chutes.
 
-> **Project status:** Phase 09 (Level 1 Training Room). The first playable level starts from the menu, asks the player to detect and map both configured heat sources, completes on full mapping, and supports instant restart. Level 2 and the remaining grain-flow mechanics are not implemented.
+> **Project status:** Phase 11 (level-specific sensor arrays). The Training Room teaches sensor aiming, requires a steady 0.32-second lock to map each of its two sources, shows live map progress and a clear completion/restart flow. It now includes a data-configured Training Station with deployment through E. Level 2 and grain-flow mechanics are not implemented.
 
 ## Game concept
 
@@ -58,31 +58,31 @@ State changes should be centralized so that pausing, restarting, and moving betw
 
 - **Player:** The operator moves within chamber bounds and carries the bolometer; restarting resets position and velocity.
 - **Radiant sensors:** The reusable bolometer rotates toward the mouse pointer or IJKL keyboard aim, emits a visible narrow scan cone, and has a configurable 440 logical-unit range.
-- **Heat sources:** The training setup has two data-driven hidden sources. A source is detected only while within range and inside the beam's radius-aware alignment cone; mapped sources remain recorded after the sensor moves away.
+- **Heat sources:** The training setup has two data-driven hidden sources. A source must be within the 440-unit range and radius-aware alignment cone for 0.32 seconds before it is mapped; losing alignment resets incomplete scan progress, while mapped sources remain recorded.
 - **Bolometer alignment:** Live lock feedback turns cyan on a valid target, shows a reticle and mapped-source marker, and updates the thermal-map HUD. Detection progress is available to future level objectives through the system state.
 - **Auger hopper hazards:** Hoppers can clog and disrupt supply flow. Track their operational/clogged state and provide understandable warning and recovery interactions once designed.
 - **Supply throughput:** Track grain entering and moving through the elevator so that hopper behavior and chute allocation have a shared, understandable flow model.
 - **Two output chutes:** Competing destinations that receive allocated supply. Level objectives should require balancing their throughput, with clear feedback about current and target flow.
 - **Two levels:** Use level data for distinct chamber/terrace layouts, source placements, hazard parameters, and objectives. Do not duplicate core simulation logic to create level differences.
-- **Level 1 objective:** The Training Room completes when all configured heat sources are mapped. It has no timer or hazards, so no failure condition is active; R restarts the level instantly.
+- **Level 1 objective:** The Training Room completes when all configured heat sources are mapped. The HUD count and meter reflect mapped sources only, and the completion overlay offers replay. It has no timer or hazards, so no failure condition is active; R restarts the level instantly.
 
 Remaining scoring rules and failure conditions for later hazard-based levels will be established in their gameplay phases.
 
 ## Controls
 
-Keyboard input is captured while the game view is focused. WASD or arrow keys move the operator, mouse or IJKL aim the bolometer, and Space or a primary click deploys from the menu. E and Escape/P are mapped inputs but do not yet operate stations or pause the game:
+Keyboard input is captured while the game view is focused. WASD or arrow keys move the operator, mouse or IJKL aim the bolometer, and Space or a primary click deploys from the menu. E deploys at a nearby configured sensor station. Escape/P remain reserved for future pause behavior:
 
 | Input | Action |
 | --- | --- |
 | Arrow keys or WASD | Move the operator within the chamber bounds |
-| Mouse movement | Aim the radiant bolometer at the pointer |
-| IJKL | Aim the bolometer in cardinal/diagonal directions |
+| Mouse movement | Aim; hold the beam on a source to map it |
+| IJKL | Aim in cardinal/diagonal directions; hold steady to map |
 | Left mouse button or Space | Deploy from the menu; restart after completion |
 | R | Restart the current Training Room attempt |
-| E | Reserved for future station interaction |
+| E | Deploy at the nearest sensor station within its interaction radius |
 | Escape or P | Reserved for future pause behavior |
 
-The current scheme avoids movement conflicts: WASD/arrows move the operator, mouse/IJKL aim, and Space or primary click deploys from the menu or restarts after completion. R restarts during play. E and Escape/P remain reserved and do not yet operate stations or pause the game.
+The current scheme avoids movement conflicts: WASD/arrows move the operator, mouse/IJKL aim, and Space or primary click deploys from the menu or restarts after completion. R restarts during play. E deploys the operator at a nearby sensor station; Escape/P remain reserved and do not pause the game.
 
 ## Development roadmap (20 phases)
 
@@ -97,8 +97,8 @@ Each phase should be reviewed before starting the next. This roadmap describes i
 7. **Player interaction:** Implement the operator's movement or station interaction model according to finalized requirements. *(Complete: smooth two-axis movement with chamber bounds and a Canvas-rendered operator.)*
 8. **Bolometer sensor system:** Implement reusable radiant-sensor aiming, alignment feedback, hidden-source detection, and thermal-map progress. *(Complete: mouse/IJKL aiming and two configurable training heat sources.)*
 9. **Level 1 Training Room:** Implement a playable first level with a map-all-sources objective, completion state, briefing, and instant restart. *(Complete: both configured sources must be detected; this hazard-free room has no failure trigger.)*
-10. **Terraced elevator geometry:** Render and interact with chamber and terrace structures from level data.
-11. **Level-specific sensor arrays:** Add per-level sensor stations, deployment and calibration parameters.
+10. **Level 1 gameplay polish and validation:** Improve acquisition feedback, objective clarity, completion/restart presentation, and detection/input reliability. *(Complete: 0.32-second stable-lock mapping, acquisition rings, persistent mapped markers, and Level 1 integration coverage.)*
+11. **Level-specific sensor arrays:** Add per-level sensor stations, deployment and calibration parameters. *(Complete: Level 1 defines one validated Training Station, E deploys it within interaction range, and the bolometer uses station-specific range, cone, dwell, and turn-rate calibration.)*
 12. **Heat mapping objectives:** Connect detected sources to level-specific mapping requirements and progression.
 13. **Grain supply simulation:** Model supply flow and measurable throughput across the elevator.
 14. **Auger hopper hazards:** Implement clog states, warnings, and player recovery interactions.

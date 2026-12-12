@@ -32,13 +32,14 @@ function initializeGame() {
   const input = new InputController(canvas);
   const states = new GameStateManager();
   const player = new Player();
-  const bolometer = new BolometerSystem({ heatSources: LEVEL_01.heatSources });
+  const bolometer = new BolometerSystem(LEVEL_01);
   let animationFrame = 0;
   let previousTime = null;
   let autoPaused = false;
   let running = true;
   let wasActivateDown = false;
   let wasRestartDown = false;
+  let wasInteractDown = false;
 
   function renderCurrentState() {
     const state = states.state;
@@ -46,20 +47,29 @@ function initializeGame() {
     const isMenu = state === GAME_STATE.MENU;
     const isComplete = state === GAME_STATE.LEVEL_COMPLETE;
     menuOverlay.hidden = !isMenu && !isComplete;
+    menuOverlay.classList.toggle('viewport-message--complete', isComplete);
     overlayKicker.textContent = isComplete ? `LEVEL 0${LEVEL_01.number} / COMPLETE` : `LEVEL 0${LEVEL_01.number} / ${LEVEL_01.name.toUpperCase()}`;
-    overlayTitle.textContent = isComplete ? 'THERMAL MAP COMPLETE' : 'SPACE OR CLICK TO DEPLOY';
+    overlayTitle.textContent = isComplete ? 'TRAINING ROOM COMPLETE' : 'SPACE OR CLICK TO DEPLOY';
     overlayBody.textContent = isComplete
-      ? 'All heat sources mapped · Press R or Space to restart'
-      : 'Map every hidden heat source · Mouse or IJKL to aim';
+      ? `${sensor.detectedCount}/${sensor.totalSources} heat sources mapped · R or Space to survey again`
+      : 'Aim with mouse or IJKL · Hold steady on a heat source to map';
 
     levelName.textContent = `LEVEL 0${LEVEL_01.number} / ${LEVEL_01.name.toUpperCase()}`;
-    levelStatus.textContent = isComplete ? 'Assignment complete' : isMenu ? 'Ready for deployment' : 'Survey active';
-    objectiveProgress.textContent = `${sensor.detectedCount} / ${sensor.totalSources} SOURCES MAPPED`;
+    const activeStation = sensor.activeStation;
+    levelStatus.textContent = isComplete
+      ? 'Assignment complete'
+      : isMenu
+        ? 'Ready for deployment'
+        : `${activeStation?.label ?? 'SENSOR'} · ${sensor.range}U · ${sensor.calibration.coneHalfAngleDegrees}° / ${sensor.calibration.mapDwellSeconds}s`;
+    objectiveProgress.classList.toggle('is-complete', isComplete);
+    objectiveProgress.textContent = isComplete
+      ? `COMPLETE · ${sensor.detectedCount} / ${sensor.totalSources} SOURCES MAPPED`
+      : `${sensor.detectedCount} / ${sensor.totalSources} SOURCES MAPPED`;
 
     const statusText = state === GAME_STATE.MENU
       ? `${LEVEL_01.objective} · ready`
       : state === GAME_STATE.PLAYING
-        ? sensor.feedback
+        ? `${sensor.feedback} · ${activeStation?.label ?? 'SENSOR STATION'}`
         : state === GAME_STATE.LEVEL_COMPLETE
           ? 'Training Room complete · all heat sources mapped'
         : state === GAME_STATE.PAUSED
@@ -82,12 +92,16 @@ function initializeGame() {
     if (sensorIndicator.textContent !== indicatorText) sensorIndicator.textContent = indicatorText;
 
     const actors = state === GAME_STATE.PLAYING || isComplete ? [player, bolometer] : [];
-    renderer.render(state, { actors });
+    renderer.render(state, {
+      actors,
+      activeStation: sensor.activeStation,
+      stations: sensor.availableStations,
+    });
   }
 
   function startOrRestartLevel() {
     player.reset();
-    bolometer.reset(player.getSensorOrigin());
+    bolometer.reset(player.getSensorOrigin(), LEVEL_01.defaultStationId);
     states.setState(GAME_STATE.PLAYING);
   }
 
@@ -104,8 +118,10 @@ function initializeGame() {
     const controls = input.getState();
     const activatePressed = controls.actions.activate && !wasActivateDown;
     const restartPressed = controls.actions.restart && !wasRestartDown;
+    const interactPressed = controls.actions.interact && !wasInteractDown;
     wasActivateDown = controls.actions.activate;
     wasRestartDown = controls.actions.restart;
+    wasInteractDown = controls.actions.interact;
 
     if (states.state === GAME_STATE.MENU && activatePressed) {
       startOrRestartLevel();
@@ -121,6 +137,13 @@ function initializeGame() {
     }
     if (states.state === GAME_STATE.PLAYING) {
       player.update(deltaSeconds, controls.movement);
+      if (interactPressed) {
+        const nearestStation = bolometer.getNearestStation(player.getPosition());
+        if (nearestStation) {
+          player.deployToStation(nearestStation);
+          bolometer.deployToStation(nearestStation.id);
+        }
+      }
       bolometer.update(deltaSeconds, controls, player.getSensorOrigin());
       const objective = bolometer.getState();
       if (objective.totalSources > 0 && objective.detectedCount === objective.totalSources) {
@@ -188,6 +211,7 @@ function initializeGame() {
     getInputState() { return input.getState(); },
     getPlayerPosition() { return player.getPosition(); },
     getBolometerState() { return bolometer.getState(); },
+    getSensorStations() { return bolometer.getStations(); },
     getLevel() { return Object.freeze({ id: LEVEL_01.id, name: LEVEL_01.name, objective: LEVEL_01.objective }); },
     setState(nextState) { return states.setState(nextState); },
     setDebugGrid(enabled) {

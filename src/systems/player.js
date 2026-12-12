@@ -10,6 +10,10 @@ const INPUT_RESPONSE = 15;
 const HALF_WIDTH = 17;
 const HALF_HEIGHT = 49;
 
+function clampStationCoordinate(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
 /** Operator movement and drawing, expressed in the Canvas logical coordinate space. */
 export class Player {
   constructor() {
@@ -144,6 +148,15 @@ export class Player {
     this.velocityX = 0;
     this.velocityY = 0;
     this.facing = 1;
+  }
+
+  deployToStation(station) {
+    if (!station) throw new TypeError('A sensor station is required.');
+    this.x = clampStationCoordinate(station.x, PLAYER_BOUNDS.left, PLAYER_BOUNDS.right);
+    this.y = clampStationCoordinate(station.y, PLAYER_BOUNDS.top, PLAYER_BOUNDS.bottom);
+    this.velocityX = 0;
+    this.velocityY = 0;
+    this.facing = Math.cos(station.facingAngle) >= 0 ? 1 : -1;
   }
 
   getSensorOrigin() {

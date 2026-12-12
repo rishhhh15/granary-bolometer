@@ -662,8 +662,48 @@ function drawRivet(ctx, x, y, radius, color, alpha = 1) {
   ctx.restore();
 }
 
-export function renderEnvironment(ctx) {
+function drawSensorStation(ctx, station, active) {
+  ctx.save();
+  ctx.translate(station.x, station.y);
+  ctx.globalAlpha = active ? 1 : 0.72;
+
+  ctx.fillStyle = 'rgba(8, 12, 9, 0.72)';
+  ctx.beginPath();
+  ctx.ellipse(0, 5, 34, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#252f28';
+  ctx.fillRect(-24, -18, 48, 19);
+  ctx.strokeStyle = active ? '#79dcd4' : '#7d8977';
+  ctx.lineWidth = active ? 2 : 1;
+  ctx.strokeRect(-24.5, -18.5, 49, 20);
+
+  ctx.fillStyle = '#111713';
+  ctx.fillRect(-17, -13, 34, 9);
+  ctx.fillStyle = active ? '#79dcd4' : '#d9a64f';
+  ctx.fillRect(-13, -10, 26, 3);
+
+  ctx.strokeStyle = '#9ba68f';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-24, 1);
+  ctx.lineTo(-31, 17);
+  ctx.moveTo(24, 1);
+  ctx.lineTo(31, 17);
+  ctx.stroke();
+
+  ctx.fillStyle = active ? '#79dcd4' : '#b8a172';
+  ctx.font = '7px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(active ? 'DEPLOYED' : 'SENSOR STATION', 0, -23);
+  ctx.restore();
+}
+
+export function renderEnvironment(ctx, { activeStation = null, stations = [] } = {}) {
   drawBackground(ctx);
   drawMidground(ctx);
   drawForeground(ctx);
+  for (const station of stations) {
+    drawSensorStation(ctx, station, activeStation?.id === station.id);
+  }
 }
