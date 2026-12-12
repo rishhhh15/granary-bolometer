@@ -9,6 +9,7 @@ import {
   ChuteAllocationSystem,
   formatChuteTargetFlow,
 } from './systems/chute-allocation.js';
+import { LevelObjectiveEvaluator } from './systems/level-objectives.js';
 import { getNearestOperatorInteraction } from './systems/operator-interaction.js';
 import { Player } from './systems/player.js';
 
@@ -31,6 +32,7 @@ function initializeGame() {
   const objectiveProgress = document.querySelector('#objective-progress');
   const objectiveTitle = document.querySelector('#objective-title');
   const objectiveDescription = document.querySelector('#objective-description');
+  const balancingObjectiveStatus = document.querySelector('#balancing-objective-status');
   const grainIncomingRate = document.querySelector('#grain-incoming-rate');
   const grainMovingRate = document.querySelector('#grain-moving-rate');
   const grainInSystem = document.querySelector('#grain-in-system');
@@ -58,7 +60,7 @@ function initializeGame() {
   if (!sensorStatus || !sensorIndicator || !heatMapValue || !heatMapMeter
     || !overlayKicker || !overlayTitle || !overlayBody
     || !levelName || !levelStatus || !objectiveProgress
-    || !objectiveTitle || !objectiveDescription
+    || !objectiveTitle || !objectiveDescription || !balancingObjectiveStatus
     || !grainIncomingRate || !grainMovingRate || !grainInSystem || !hopperWarning
     || Object.values(chuteHud).some((elements) => (
       Object.values(elements).some((element) => !element)
@@ -74,6 +76,7 @@ function initializeGame() {
   const grainSupply = new GrainSupplySystem(LEVEL_01.grainSupply);
   const chuteAllocation = new ChuteAllocationSystem(LEVEL_01.chuteAllocation);
   const hoppers = new AugerHopperSystem(LEVEL_01.hoppers);
+  const levelObjectiveEvaluator = new LevelObjectiveEvaluator(LEVEL_01);
   let animationFrame = 0;
   let previousTime = null;
   let autoPaused = false;
@@ -85,14 +88,21 @@ function initializeGame() {
   function renderCurrentState() {
     const state = states.state;
     const sensor = bolometer.getState();
+    const chuteStates = chuteAllocation.getState().chutes;
+    const levelObjectives = levelObjectiveEvaluator.evaluate({
+      mapping: sensor.mapping,
+      chutes: chuteStates,
+    });
+    const balancingObjective = levelObjectives.objectives
+      .find((objective) => objective.type === 'balancing');
     const isMenu = state === GAME_STATE.MENU;
     const isComplete = state === GAME_STATE.LEVEL_COMPLETE;
     menuOverlay.hidden = !isMenu && !isComplete;
     menuOverlay.classList.toggle('viewport-message--complete', isComplete);
     overlayKicker.textContent = isComplete ? `LEVEL 0${LEVEL_01.number} / COMPLETE` : `LEVEL 0${LEVEL_01.number} / ${LEVEL_01.name.toUpperCase()}`;
-    overlayTitle.textContent = isComplete ? sensor.mappingObjective.completionLabel.toUpperCase() : 'SPACE OR CLICK TO DEPLOY';
+    overlayTitle.textContent = isComplete ? levelObjectives.completionLabel.toUpperCase() : 'SPACE OR CLICK TO DEPLOY';
     overlayBody.textContent = isComplete
-      ? `${sensor.mapping.detectedCount}/${sensor.mapping.requiredCount} targets mapped · R or Space to survey again`
+      ? `${sensor.mapping.detectedCount}/${sensor.mapping.requiredCount} targets mapped · all configured objectives complete · R or Space to survey again`
       : 'Aim with mouse or IJKL · Hold steady on a heat source to map';
 
     levelName.textContent = `LEVEL 0${LEVEL_01.number} / ${LEVEL_01.name.toUpperCase()}`;
@@ -108,13 +118,28 @@ function initializeGame() {
     objectiveProgress.textContent = isComplete
       ? `COMPLETE · ${sensor.mapping.detectedCount} / ${sensor.mapping.requiredCount} TARGETS MAPPED`
       : `${sensor.mapping.detectedCount} / ${sensor.mapping.requiredCount} TARGETS MAPPED`;
+    balancingObjectiveStatus.hidden = !balancingObjective;
+    balancingObjectiveStatus.classList.toggle(
+      'is-complete',
+      balancingObjective?.complete === true,
+    );
+    if (balancingObjective) {
+      const balancingStatusText = balancingObjective.configured
+        ? `${balancingObjective.title.toUpperCase()} · ${balancingObjective.matchedCount}/${balancingObjective.requiredCount} TARGET FLOWS MET`
+        : `${balancingObjective.title.toUpperCase()} · TARGET FLOWS NOT CONFIGURED`;
+      if (balancingObjectiveStatus.textContent !== balancingStatusText) {
+        balancingObjectiveStatus.textContent = balancingStatusText;
+      }
+    } else if (balancingObjectiveStatus.textContent) {
+      balancingObjectiveStatus.textContent = '';
+    }
 
     const statusText = state === GAME_STATE.MENU
       ? `${LEVEL_01.objective} · ready`
       : state === GAME_STATE.PLAYING
         ? `${sensor.feedback} · ${activeStation?.label ?? 'SENSOR STATION'}`
         : state === GAME_STATE.LEVEL_COMPLETE
-          ? 'Training Room complete · all heat sources mapped'
+          ? `${LEVEL_01.name} complete · all configured objectives complete`
         : state === GAME_STATE.PAUSED
           ? 'Survey paused · progress preserved'
           : state.replaceAll('_', ' ');
@@ -134,7 +159,7 @@ function initializeGame() {
     if (grainMovingRate.textContent !== movingRateText) grainMovingRate.textContent = movingRateText;
     if (grainInSystem.textContent !== inSystemText) grainInSystem.textContent = inSystemText;
 
-    for (const chute of chuteAllocation.getState().chutes) {
+    for (const chute of chuteStates) {
       const elements = chuteHud[chute.id];
       if (!elements) throw new Error(`Missing HUD elements for output chute ${chute.id}.`);
       const allocationText = `${chute.allocationPercent}%`;
@@ -262,9 +287,11 @@ function initializeGame() {
       }
       bolometer.update(deltaSeconds, controls, player.getSensorOrigin());
       const objective = bolometer.getState();
-      if (objective.mapping.complete) {
-        states.setState(GAME_STATE.LEVEL_COMPLETE);
-      }
+      const levelObjectives = levelObjectiveEvaluator.evaluate({
+        mapping: objective.mapping,
+        chutes: chuteAllocation.getState().chutes,
+      });
+      states.completeLevelIfReady(levelObjectives);
     }
   }
 

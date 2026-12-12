@@ -141,6 +141,7 @@ h1 span { color: var(--amber); }
 .viewport-message--complete .viewport-message__kicker { color: var(--cyan); }
 .viewport-message--complete .viewport-message__glyph i:nth-child(2) { border-color: var(--cyan); box-shadow: 0 0 9px rgb(108 212 206 / 50%); }
 .objective__progress { color: var(--amber) !important; font: 600 10px/1.3 var(--font-mono) !important; letter-spacing: .05em; }
+.objective__progress[hidden] { display: none; }
 .objective__progress::before { width: 9px; height: 9px; border: 1px solid currentColor; border-radius: 50%; content: ''; }
 .objective__progress.is-complete { color: var(--cyan) !important; }
 .objective #objective-title { color: #c7cbbf; font-size: 11px; letter-spacing: .06em; }

@@ -33,6 +33,13 @@ export class GameStateManager {
     return true;
   }
 
+  completeLevelIfReady(objectiveState) {
+    if (this.#state !== GAME_STATE.PLAYING || objectiveState?.complete !== true) {
+      return false;
+    }
+    return this.setState(GAME_STATE.LEVEL_COMPLETE);
+  }
+
   subscribe(listener) {
     if (typeof listener !== 'function') {
       throw new TypeError('State listener must be a function.');
