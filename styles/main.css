@@ -107,7 +107,9 @@ h1 span { color: var(--amber); }
 .viewport-frame__rail { display: flex; height: 25px; align-items: center; justify-content: space-between; color: #788177; font-size: 8px; letter-spacing: .08em; }
 .viewport-frame__rail b { color: var(--amber); font-weight: 500; }
 .viewport { position: relative; width: 100%; aspect-ratio: 8 / 5; overflow: hidden; border: 1px solid #303832; background: #121814; isolation: isolate; }
+.viewport:focus-within { outline: 2px solid var(--cyan); outline-offset: 2px; }
 #game-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; color: var(--muted); font: 12px var(--font-mono); }
+#game-canvas:focus { outline: none; }
 .canvas-overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: radial-gradient(ellipse at 50% 58%, rgb(77 92 68 / 17%), transparent 60%), repeating-linear-gradient(0deg, transparent 0 3px, rgb(0 0 0 / 8%) 4px); }
 .canvas-overlay::before { position: absolute; inset: 0; content: ''; opacity: .34; background: linear-gradient(90deg, transparent 49.9%, rgb(108 212 206 / 9%) 50%, transparent 50.1%), linear-gradient(transparent 49.9%, rgb(108 212 206 / 8%) 50%, transparent 50.1%); background-size: 100% 100%; }
 .scanline { position: absolute; z-index: 2; top: 0; bottom: 0; left: 50%; width: 1px; background: linear-gradient(transparent, rgb(108 212 206 / 30%), transparent); box-shadow: 0 0 14px rgb(108 212 206 / 25%); }

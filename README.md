@@ -2,7 +2,7 @@
 
 G1129 is a planned 2D HTML5 Canvas arcade game. The player operates radiant bolometer sensors in terraced grain elevators, locating hidden heat sources in dark chambers while keeping grain moving through two competing output chutes.
 
-> **Project status:** Phase 04 (industrial environment). The HTML/CSS interface, Canvas engine, and layered grain-elevator environment are in place. Gameplay mechanics and levels have not been implemented.
+> **Project status:** Phase 05 (input layer). The HTML/CSS interface, Canvas engine, layered grain-elevator environment, and focused keyboard/pointer input capture are in place. Player movement, sensor aiming, and level mechanics have not been implemented.
 
 ## Game concept
 
@@ -65,7 +65,7 @@ All numeric tuning, exact controls, scoring, and failure thresholds are intentio
 
 ## Proposed controls
 
-These are a starting proposal to validate during the playable prototype, not implemented controls:
+The input layer captures these controls while the game view is focused. The actions are mapped into input state but do not yet move the operator or control gameplay:
 
 | Input | Proposed action |
 | --- | --- |
@@ -85,7 +85,7 @@ Each phase should be reviewed before starting the next. This roadmap describes i
 2. **Requirements and acceptance criteria:** Resolve control, objective, failure, accessibility, and completion rules into testable requirements. *(Foundation documented.)*
 3. **Runtime skeleton:** Add the HTML shell, responsive canvas host, CSS baseline, and JavaScript startup entry point. *(Complete: interface and Canvas rendering foundation; gameplay remains out of scope.)*
 4. **Game state and loop:** Implement the fixed-step or otherwise stable update loop and centralized menu/playing/paused/end-state transitions. *(Engine loop and six-state manager implemented.)*
-5. **Input layer:** Add keyboard and pointer handling, focus behavior, and proposed control mapping.
+5. **Input layer:** Add keyboard and pointer handling, focus behavior, and proposed control mapping. *(Complete: focused keyboard commands and pointer coordinates are normalized to the logical Canvas.)*
 6. **Canvas renderer:** Establish coordinate spaces, scaling, draw ordering, and a readable dark-chamber visual baseline. *(Complete: industrial environment rendered through layered background, midground, and foreground passes.)*
 7. **Player interaction:** Implement the operator's movement or station interaction model according to finalized requirements.
 8. **Level data model:** Define reusable level configuration and the two distinct chamber layouts.

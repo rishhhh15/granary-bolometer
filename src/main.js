@@ -1,4 +1,5 @@
 import { GAME_STATE, GameStateManager } from './game.js';
+import { InputController } from './input.js';
 import { CanvasRenderer, WORLD_HEIGHT, WORLD_WIDTH } from './renderer.js';
 
 const MAX_DELTA_SECONDS = 0.05;
@@ -8,6 +9,7 @@ function initializeGame() {
   if (!canvas) throw new Error('Required game canvas #game-canvas was not found.');
 
   const renderer = new CanvasRenderer(canvas, { debugGrid: false });
+  const input = new InputController(canvas);
   const states = new GameStateManager();
   let animationFrame = 0;
   let previousTime = null;
@@ -85,6 +87,7 @@ function initializeGame() {
   window.granaryEngine = Object.freeze({
     get state() { return states.state; },
     get coordinateSystem() { return Object.freeze({ width: WORLD_WIDTH, height: WORLD_HEIGHT }); },
+    getInputState() { return input.getState(); },
     setState(nextState) { return states.setState(nextState); },
     setDebugGrid(enabled) {
       renderer.debugGrid = Boolean(enabled);
@@ -94,6 +97,7 @@ function initializeGame() {
       running = false;
       stopLoop();
       observer?.disconnect();
+      input.destroy();
       window.removeEventListener('resize', resizeCanvas);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       delete window.granaryEngine;
