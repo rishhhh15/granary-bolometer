@@ -103,6 +103,11 @@ h1 span { color: var(--amber); }
 .meter { height: 3px; margin-top: 2px; background: #333a34; }
 .meter span { display: block; width: 0; height: 100%; background: var(--cyan); }
 
+.supply-telemetry { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 10px; border: 1px solid var(--line); background: linear-gradient(100deg, #1a1f1b, #151916); }
+.supply-telemetry__item { display: flex; min-width: 0; flex-direction: column; justify-content: center; gap: 5px; padding: 8px 12px; border-left: 1px solid var(--line-dim); }
+.supply-telemetry__item:first-child { border-left: 0; }
+.supply-telemetry__item strong { color: var(--paper); font: 600 17px/1 var(--font-ui); letter-spacing: .04em; }
+
 .viewport-frame { padding: 0 10px; border: 1px solid #3c443d; background: #111512; box-shadow: 0 12px 35px rgb(0 0 0 / 22%); }
 .viewport-frame__rail { display: flex; height: 25px; align-items: center; justify-content: space-between; color: #788177; font-size: 8px; letter-spacing: .08em; }
 .viewport-frame__rail b { color: var(--amber); font-weight: 500; }
@@ -200,6 +205,7 @@ kbd { min-width: 18px; padding: 3px 4px 2px; border: 1px solid #444b43; border-b
   .game-layout { grid-template-columns: minmax(0, 1fr) 250px; gap: 12px; }
   .telemetry__item { padding-right: 9px; padding-left: 9px; }
   .telemetry__mission strong { font-size: 13px; }
+  .supply-telemetry__item { padding-right: 9px; padding-left: 9px; }
 }
 @media (max-width: 760px) {
   .app-shell { width: min(100% - 30px, 620px); }
@@ -223,6 +229,9 @@ kbd { min-width: 18px; padding: 3px 4px 2px; border: 1px solid #444b43; border-b
   .telemetry__mapping { display: none; }
   .telemetry__item { min-height: 60px; padding: 8px; }
   .telemetry__value { font-size: 18px; }
+  .supply-telemetry__item { padding: 8px 6px; }
+  .supply-telemetry__item strong { font-size: 15px; }
+  .supply-telemetry .telemetry__label { font-size: 6px; letter-spacing: .08em; }
   .viewport-frame { padding: 0 6px; }.viewport-frame__rail { height: 22px; font-size: 6px; }
   .viewport-message { width: 82%; }.viewport-message__body { font-size: 7px; }
   .viewport-coordinate, .viewport-tag { top: 8px; font-size: 6px; }

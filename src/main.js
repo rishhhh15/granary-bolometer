@@ -3,6 +3,7 @@ import { InputController } from './input.js';
 import { CanvasRenderer, WORLD_HEIGHT, WORLD_WIDTH } from './renderer.js';
 import { LEVEL_01 } from './levels/level-01.js';
 import { BolometerSystem } from './systems/bolometer.js';
+import { GrainSupplySystem } from './systems/grain-supply.js';
 import { Player } from './systems/player.js';
 
 const MAX_DELTA_SECONDS = 0.05;
@@ -24,10 +25,14 @@ function initializeGame() {
   const objectiveProgress = document.querySelector('#objective-progress');
   const objectiveTitle = document.querySelector('#objective-title');
   const objectiveDescription = document.querySelector('#objective-description');
+  const grainIncomingRate = document.querySelector('#grain-incoming-rate');
+  const grainMovingRate = document.querySelector('#grain-moving-rate');
+  const grainInSystem = document.querySelector('#grain-in-system');
   if (!sensorStatus || !sensorIndicator || !heatMapValue || !heatMapMeter
     || !overlayKicker || !overlayTitle || !overlayBody
     || !levelName || !levelStatus || !objectiveProgress
-    || !objectiveTitle || !objectiveDescription) {
+    || !objectiveTitle || !objectiveDescription
+    || !grainIncomingRate || !grainMovingRate || !grainInSystem) {
     throw new Error('Required bolometer HUD elements are missing.');
   }
 
@@ -36,6 +41,7 @@ function initializeGame() {
   const states = new GameStateManager();
   const player = new Player();
   const bolometer = new BolometerSystem(LEVEL_01);
+  const grainSupply = new GrainSupplySystem(LEVEL_01.grainSupply);
   let animationFrame = 0;
   let previousTime = null;
   let autoPaused = false;
@@ -88,6 +94,14 @@ function initializeGame() {
     const meterWidth = `${progressPercent}%`;
     if (heatMapMeter.style.width !== meterWidth) heatMapMeter.style.width = meterWidth;
 
+    const grain = grainSupply.getState();
+    const incomingRateText = grain.incomingRateTonnesPerMinute.toFixed(1);
+    const movingRateText = grain.movingThroughputTonnesPerMinute.toFixed(1);
+    const inSystemText = grain.inSystemTonnes.toFixed(1);
+    if (grainIncomingRate.textContent !== incomingRateText) grainIncomingRate.textContent = incomingRateText;
+    if (grainMovingRate.textContent !== movingRateText) grainMovingRate.textContent = movingRateText;
+    if (grainInSystem.textContent !== inSystemText) grainInSystem.textContent = inSystemText;
+
     const indicatorText = isMenu
       ? 'READY'
       : state === GAME_STATE.PLAYING
@@ -107,6 +121,7 @@ function initializeGame() {
   function startOrRestartLevel() {
     player.reset();
     bolometer.reset(player.getSensorOrigin(), LEVEL_01.defaultStationId);
+    grainSupply.reset();
     states.setState(GAME_STATE.PLAYING);
   }
 
@@ -141,6 +156,7 @@ function initializeGame() {
       return;
     }
     if (states.state === GAME_STATE.PLAYING) {
+      grainSupply.update(deltaSeconds);
       player.update(deltaSeconds, controls.movement);
       if (interactPressed) {
         const nearestStation = bolometer.getNearestStation(player.getPosition());
@@ -216,6 +232,7 @@ function initializeGame() {
     getInputState() { return input.getState(); },
     getPlayerPosition() { return player.getPosition(); },
     getBolometerState() { return bolometer.getState(); },
+    getGrainSupplyState() { return grainSupply.getState(); },
     getSensorStations() { return bolometer.getStations(); },
     getLevel() {
       return Object.freeze({

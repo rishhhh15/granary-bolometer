@@ -15,6 +15,11 @@ export const LEVEL_01 = Object.freeze({
     completionLabel: 'Training Room mapping complete',
     targetSourceIds: Object.freeze(['heat-01', 'heat-02']),
   }),
+  grainSupply: Object.freeze({
+    incomingRateTonnesPerMinute: 18,
+    transportCapacityTonnesPerMinute: 12,
+    initialInSystemTonnes: 0,
+  }),
   defaultStationId: 'training-station-a',
   sensorStations: Object.freeze([
     Object.freeze({
