@@ -7,7 +7,7 @@ function initializeGame() {
   const canvas = document.querySelector('#game-canvas');
   if (!canvas) throw new Error('Required game canvas #game-canvas was not found.');
 
-  const renderer = new CanvasRenderer(canvas, { debugGrid: true });
+  const renderer = new CanvasRenderer(canvas, { debugGrid: false });
   const states = new GameStateManager();
   let animationFrame = 0;
   let previousTime = null;
