@@ -141,6 +141,7 @@ export class BolometerSystem {
   #mappedNotice = [];
   #mappedNoticeSeconds = 0;
   #elapsedSeconds = 0;
+  #reducedMotion;
 
   constructor({
     heatSources = TRAINING_HEAT_SOURCES,
@@ -148,7 +149,12 @@ export class BolometerSystem {
     sensorStations = [],
     defaultStationId = null,
     mappingObjective = null,
+    reducedMotion = false,
   } = {}) {
+    if (typeof reducedMotion !== 'boolean') {
+      throw new TypeError('Reduced-motion preference must be a boolean.');
+    }
+    this.#reducedMotion = reducedMotion;
     this.#sources = validateHeatSources(heatSources);
     this.mappingObjective = validateMappingObjective(
       mappingObjective ?? {
@@ -272,6 +278,13 @@ export class BolometerSystem {
     const discovered = this.#sources.filter((source) => source.detected).length;
     if (discovered) return `${discovered}/${this.#sources.length} SOURCES MAPPED · SWEEP FOR MORE`;
     return 'SCANNING · ALIGN BEAM WITH A HEAT SOURCE';
+  }
+
+  setReducedMotion(reducedMotion) {
+    if (typeof reducedMotion !== 'boolean') {
+      throw new TypeError('Reduced-motion preference must be a boolean.');
+    }
+    this.#reducedMotion = reducedMotion;
   }
 
   reset(origin = { x: WORLD_WIDTH / 2, y: WORLD_HEIGHT * 0.75 }, stationId = this.#activeStationId) {
@@ -472,7 +485,9 @@ export class BolometerSystem {
 
   #drawDetectedSource(ctx, source, locked) {
     const color = locked ? '#8af0e7' : '#e8ad54';
-    const pulse = 0.94 + (Math.sin(this.#elapsedSeconds * 5) + 1) * 0.08;
+    const pulse = this.#reducedMotion
+      ? 1
+      : 0.94 + (Math.sin(this.#elapsedSeconds * 5) + 1) * 0.08;
     const glow = ctx.createRadialGradient(source.x, source.y, 2, source.x, source.y, 30);
     glow.addColorStop(0, locked ? 'rgba(108, 212, 206, 0.48)' : 'rgba(233, 167, 68, 0.32)');
     glow.addColorStop(1, 'rgba(0, 0, 0, 0)');

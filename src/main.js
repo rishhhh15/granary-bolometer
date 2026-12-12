@@ -89,11 +89,19 @@ function initializeGame() {
     throw new Error('Required game HUD elements are missing.');
   }
 
+  const reducedMotionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
   const renderer = new CanvasRenderer(canvas, { debugGrid: false });
   const input = new InputController(canvas);
   const states = new GameStateManager();
   const player = new Player();
-  const bolometer = new BolometerSystem(LEVEL_01);
+  const bolometer = new BolometerSystem({
+    ...LEVEL_01,
+    reducedMotion: reducedMotionPreference?.matches ?? false,
+  });
+  const handleReducedMotionChange = (event) => {
+    bolometer.setReducedMotion(event.matches);
+  };
+  reducedMotionPreference?.addEventListener?.('change', handleReducedMotionChange);
   const grainSupply = new GrainSupplySystem(LEVEL_01.grainSupply);
   const chuteAllocation = new ChuteAllocationSystem(LEVEL_01.chuteAllocation);
   const hoppers = new AugerHopperSystem(LEVEL_01.hoppers);
@@ -484,6 +492,7 @@ function initializeGame() {
       chuteHud.south.allocation.removeEventListener('input', setSouthAllocation);
       window.removeEventListener('resize', resizeCanvas);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      reducedMotionPreference?.removeEventListener?.('change', handleReducedMotionChange);
       delete window.granaryEngine;
     },
   });
