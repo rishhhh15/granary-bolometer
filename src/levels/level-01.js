@@ -20,6 +20,24 @@ export const LEVEL_01 = Object.freeze({
     transportCapacityTonnesPerMinute: 12,
     initialInSystemTonnes: 0,
   }),
+  chuteAllocation: Object.freeze({
+    initialAllocations: Object.freeze({
+      north: 50,
+      south: 50,
+    }),
+    chutes: Object.freeze([
+      Object.freeze({
+        id: 'north',
+        label: 'NORTH CHUTE',
+        targetFlowTonnesPerMinute: null,
+      }),
+      Object.freeze({
+        id: 'south',
+        label: 'SOUTH CHUTE',
+        targetFlowTonnesPerMinute: null,
+      }),
+    ]),
+  }),
   hoppers: Object.freeze([]),
   defaultStationId: 'training-station-a',
   sensorStations: Object.freeze([

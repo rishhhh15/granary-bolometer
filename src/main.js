@@ -5,6 +5,10 @@ import { LEVEL_01 } from './levels/level-01.js';
 import { BolometerSystem } from './systems/bolometer.js';
 import { GrainSupplySystem } from './systems/grain-supply.js';
 import { AugerHopperSystem } from './systems/auger-hopper.js';
+import {
+  ChuteAllocationSystem,
+  formatChuteTargetFlow,
+} from './systems/chute-allocation.js';
 import { getNearestOperatorInteraction } from './systems/operator-interaction.js';
 import { Player } from './systems/player.js';
 
@@ -31,12 +35,35 @@ function initializeGame() {
   const grainMovingRate = document.querySelector('#grain-moving-rate');
   const grainInSystem = document.querySelector('#grain-in-system');
   const hopperWarning = document.querySelector('#hopper-warning');
+  const chuteHud = {
+    north: {
+      allocation: document.querySelector('#north-chute-allocation'),
+      allocationValue: document.querySelector('#north-chute-allocation-value'),
+      currentFlow: document.querySelector('#north-chute-flow'),
+      targetFlow: document.querySelector('#north-chute-target'),
+      label: document.querySelector('#north-chute-label'),
+      status: document.querySelector('#north-chute-status'),
+      track: document.querySelector('#north-chute-track'),
+    },
+    south: {
+      allocation: document.querySelector('#south-chute-allocation'),
+      allocationValue: document.querySelector('#south-chute-allocation-value'),
+      currentFlow: document.querySelector('#south-chute-flow'),
+      targetFlow: document.querySelector('#south-chute-target'),
+      label: document.querySelector('#south-chute-label'),
+      status: document.querySelector('#south-chute-status'),
+      track: document.querySelector('#south-chute-track'),
+    },
+  };
   if (!sensorStatus || !sensorIndicator || !heatMapValue || !heatMapMeter
     || !overlayKicker || !overlayTitle || !overlayBody
     || !levelName || !levelStatus || !objectiveProgress
     || !objectiveTitle || !objectiveDescription
-    || !grainIncomingRate || !grainMovingRate || !grainInSystem || !hopperWarning) {
-    throw new Error('Required bolometer HUD elements are missing.');
+    || !grainIncomingRate || !grainMovingRate || !grainInSystem || !hopperWarning
+    || Object.values(chuteHud).some((elements) => (
+      Object.values(elements).some((element) => !element)
+    ))) {
+    throw new Error('Required game HUD elements are missing.');
   }
 
   const renderer = new CanvasRenderer(canvas, { debugGrid: false });
@@ -45,6 +72,7 @@ function initializeGame() {
   const player = new Player();
   const bolometer = new BolometerSystem(LEVEL_01);
   const grainSupply = new GrainSupplySystem(LEVEL_01.grainSupply);
+  const chuteAllocation = new ChuteAllocationSystem(LEVEL_01.chuteAllocation);
   const hoppers = new AugerHopperSystem(LEVEL_01.hoppers);
   let animationFrame = 0;
   let previousTime = null;
@@ -106,6 +134,46 @@ function initializeGame() {
     if (grainMovingRate.textContent !== movingRateText) grainMovingRate.textContent = movingRateText;
     if (grainInSystem.textContent !== inSystemText) grainInSystem.textContent = inSystemText;
 
+    for (const chute of chuteAllocation.getState().chutes) {
+      const elements = chuteHud[chute.id];
+      if (!elements) throw new Error(`Missing HUD elements for output chute ${chute.id}.`);
+      const allocationText = `${chute.allocationPercent}%`;
+      const allocationValue = String(chute.allocationPercent);
+      const currentFlowText = chute.currentFlowTonnesPerMinute.toFixed(1);
+      const targetFlowText = formatChuteTargetFlow(chute.targetFlowTonnesPerMinute);
+      const statusText = chute.currentFlowTonnesPerMinute > 0 ? 'FLOWING' : 'IDLE';
+      const trackWidth = grain.transportCapacityTonnesPerMinute > 0
+        ? Math.min(
+          chute.currentFlowTonnesPerMinute / grain.transportCapacityTonnesPerMinute * 100,
+          100,
+        )
+        : 0;
+
+      if (elements.allocation.value !== allocationValue) {
+        elements.allocation.value = allocationValue;
+      }
+      if (elements.allocationValue.textContent !== allocationText) {
+        elements.allocationValue.textContent = allocationText;
+      }
+      if (elements.currentFlow.textContent !== currentFlowText) {
+        elements.currentFlow.textContent = currentFlowText;
+      }
+      if (elements.label.textContent !== chute.label) {
+        elements.label.textContent = chute.label;
+      }
+      if (elements.targetFlow.textContent !== targetFlowText) {
+        elements.targetFlow.textContent = targetFlowText;
+      }
+      if (elements.status.textContent !== statusText) {
+        elements.status.textContent = statusText;
+      }
+      const trackStyleWidth = `${trackWidth}%`;
+      if (elements.track.style.width !== trackStyleWidth) {
+        elements.track.style.width = trackStyleWidth;
+      }
+      elements.allocation.disabled = state !== GAME_STATE.PLAYING;
+    }
+
     const warning = hoppers.getWarning(player.getPosition());
     hopperWarning.hidden = warning === null;
     if (warning) {
@@ -137,6 +205,7 @@ function initializeGame() {
     player.reset();
     bolometer.reset(player.getSensorOrigin(), LEVEL_01.defaultStationId);
     grainSupply.reset();
+    chuteAllocation.reset();
     hoppers.reset();
     states.setState(GAME_STATE.PLAYING);
   }
@@ -174,6 +243,7 @@ function initializeGame() {
     if (states.state === GAME_STATE.PLAYING) {
       grainSupply.update(deltaSeconds, { transportBlocked: hoppers.hasCloggedHoppers() });
       hoppers.update(grainSupply.getState());
+      chuteAllocation.update(grainSupply.getState());
       player.update(deltaSeconds, controls.movement);
       if (interactPressed) {
         const interaction = getNearestOperatorInteraction(player.getPosition(), {
@@ -246,6 +316,19 @@ function initializeGame() {
   document.addEventListener('visibilitychange', handleVisibilityChange);
   states.subscribe(renderCurrentState);
 
+  function setNorthAllocation() {
+    chuteAllocation.setAllocationPercent('north', Number(chuteHud.north.allocation.value));
+    renderCurrentState();
+  }
+
+  function setSouthAllocation() {
+    chuteAllocation.setAllocationPercent('south', Number(chuteHud.south.allocation.value));
+    renderCurrentState();
+  }
+
+  chuteHud.north.allocation.addEventListener('input', setNorthAllocation);
+  chuteHud.south.allocation.addEventListener('input', setSouthAllocation);
+
   resizeCanvas();
   startLoop();
 
@@ -278,6 +361,8 @@ function initializeGame() {
       stopLoop();
       observer?.disconnect();
       input.destroy();
+      chuteHud.north.allocation.removeEventListener('input', setNorthAllocation);
+      chuteHud.south.allocation.removeEventListener('input', setSouthAllocation);
       window.removeEventListener('resize', resizeCanvas);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       delete window.granaryEngine;
