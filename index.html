@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101311">
+    <meta name="description" content="G1129: Granary Bolometer — an industrial arcade game about radiant sensing and grain flow.">
+    <title>G1129: Granary Bolometer</title>
+    <link rel="stylesheet" href="styles/main.css">
+  </head>
+  <body>
+    <main class="app-shell" aria-labelledby="game-title">
+      <header class="topbar">
+        <a class="wordmark" href="#game-title" aria-label="Granary Bolometer home">
+          <span class="wordmark__mark" aria-hidden="true">G<span>11</span>29</span>
+          <span class="wordmark__name">FIELD OPERATIONS<span>THERMAL DIVISION</span></span>
+        </a>
+        <div class="topbar__status" aria-label="System status">
+          <span class="status-light" aria-hidden="true"></span>
+          <span>FACILITY STANDBY</span>
+          <span class="topbar__separator" aria-hidden="true"></span>
+          <span class="topbar__build">TRAINING BAY 01</span>
+        </div>
+      </header>
+
+      <section class="intro" aria-labelledby="game-title">
+        <div class="intro__copy">
+          <p class="eyebrow"><span class="eyebrow__line"></span> GRAIN ELEVATOR // THERMAL SURVEY</p>
+          <h1 id="game-title">GRANARY <span>BOLOMETER</span></h1>
+          <p class="intro__sub">Read the heat. Keep the grain moving.</p>
+        </div>
+        <div class="intro__serial" aria-label="Game identifier G1129">
+          <span>OPERATOR BRIEF</span>
+          <strong>G1129</strong>
+          <span>REV 01 / FIELD SYSTEMS</span>
+        </div>
+      </section>
+
+      <section class="game-layout" aria-label="Game station">
+        <div class="play-column">
+          <section class="telemetry" aria-label="Game telemetry">
+            <div class="telemetry__item telemetry__mission">
+              <span class="telemetry__label">MISSION</span>
+              <strong>— — —</strong>
+              <span class="telemetry__note">Awaiting deployment</span>
+            </div>
+            <div class="telemetry__item">
+              <span class="telemetry__label">SCORE</span>
+              <strong class="telemetry__value">000<span class="telemetry__unit">PTS</span></strong>
+            </div>
+            <div class="telemetry__item">
+              <span class="telemetry__label">ELAPSED</span>
+              <strong class="telemetry__value">00<span class="telemetry__unit">:</span>00</strong>
+            </div>
+            <div class="telemetry__item telemetry__mapping">
+              <span class="telemetry__label">THERMAL MAP</span>
+              <strong class="telemetry__value">—<span class="telemetry__unit">%</span></strong>
+              <span class="meter" aria-hidden="true"><span></span></span>
+            </div>
+          </section>
+
+          <div class="viewport-frame">
+            <div class="viewport-frame__rail viewport-frame__rail--top" aria-hidden="true"><span>CAM 01</span><span>CHAMBER FEED</span><span>— —</span></div>
+            <div class="viewport">
+              <canvas id="game-canvas" width="960" height="600" aria-label="Game view. The elevator chamber will appear here when the game engine is implemented." role="img">
+                Your browser does not support the HTML canvas. The game view requires a canvas-capable browser.
+              </canvas>
+              <div class="canvas-overlay" aria-hidden="true">
+                <span class="scanline"></span>
+                <span class="reticle reticle--one"></span>
+                <span class="reticle reticle--two"></span>
+                <span class="viewport-coordinate">00° 00′ N<br>00° 00′ E</span>
+                <span class="viewport-tag">NO SIGNAL</span>
+                <div class="viewport-message">
+                  <span class="viewport-message__glyph" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="viewport-message__kicker">OPERATOR MENU / SYSTEMS STANDBY</span>
+                  <strong>TRAINING BAY 01</strong>
+                  <span class="viewport-message__rule"></span>
+                  <span class="viewport-message__body">Game systems will initialize in a later phase</span>
+                </div>
+                <div class="silo-silhouette" aria-hidden="true">
+                  <span class="silo-silhouette__roof"></span>
+                  <span class="silo-silhouette__body"></span>
+                  <span class="silo-silhouette__terrace silo-silhouette__terrace--a"></span>
+                  <span class="silo-silhouette__terrace silo-silhouette__terrace--b"></span>
+                  <span class="silo-silhouette__grain"></span>
+                </div>
+              </div>
+            </div>
+            <div class="viewport-frame__rail viewport-frame__rail--bottom" aria-hidden="true"><span>SECTOR 00 / 00</span><span>THERMAL ARRAY <b>OFFLINE</b></span><span>G1129</span></div>
+          </div>
+
+          <section class="chute-panel" aria-labelledby="throughput-title">
+            <div class="section-heading">
+              <div><span class="section-heading__index">02</span><h2 id="throughput-title">OUTPUT THROUGHPUT</h2></div>
+              <span class="section-heading__unit">TONNES / MIN</span>
+            </div>
+            <div class="chutes">
+              <div class="chute" aria-label="North chute throughput not yet available">
+                <div class="chute__label"><span class="chute__lamp" aria-hidden="true"></span><span>NORTH CHUTE</span><span class="chute__status">IDLE</span></div>
+                <div class="chute__track" aria-hidden="true"><span></span></div>
+                <div class="chute__reading">— — <small>t/min</small></div>
+              </div>
+              <div class="chutes__divider" aria-hidden="true"><span>VS</span></div>
+              <div class="chute chute--south" aria-label="South chute throughput not yet available">
+                <div class="chute__label"><span class="chute__lamp" aria-hidden="true"></span><span>SOUTH CHUTE</span><span class="chute__status">IDLE</span></div>
+                <div class="chute__track" aria-hidden="true"><span></span></div>
+                <div class="chute__reading">— — <small>t/min</small></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="side-column" aria-label="Mission information and controls">
+          <section class="mission-card panel" aria-labelledby="mission-title">
+            <div class="panel__head"><span class="panel__number">01 / BRIEFING</span><span class="panel__stamp">FIELD NOTE</span></div>
+            <h2 id="mission-title">ELEVATOR<br><span>STATUS</span></h2>
+            <div class="mission-card__plate">
+              <span class="plate-mark" aria-hidden="true">GB</span>
+              <span><b>NO ACTIVE LEVEL</b><small>Stand by for assignment</small></span>
+            </div>
+            <div class="objective">
+              <span class="objective__label">PRIMARY OBJECTIVES</span>
+              <p><span class="objective__dash"></span>Map hidden thermal sources</p>
+              <p><span class="objective__dash"></span>Balance both output chutes</p>
+              <p><span class="objective__dash"></span>Keep auger hoppers clear</p>
+            </div>
+            <div class="level-strip"><span>LEVEL</span><b>— —</b><span class="level-strip__right">TWO SECTORS</span></div>
+          </section>
+
+          <section class="controls-card panel" aria-labelledby="controls-title">
+            <div class="panel__head"><span class="panel__number">03 / OPERATOR</span><span class="panel__stamp panel__stamp--cyan">QUICK REFERENCE</span></div>
+            <h2 id="controls-title">CONTROL<br><span>SCHEME</span></h2>
+            <dl class="control-list">
+              <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Operator movement</dd></div>
+              <div><dt><span class="mouse-key" aria-hidden="true"></span></dt><dd>Aim selected sensor</dd></div>
+              <div><dt><kbd>SPACE</kbd></dt><dd>Activate / interact</dd></div>
+              <div><dt><kbd>E</kbd></dt><dd>Station interaction</dd></div>
+              <div><dt><kbd>ESC</kbd></dt><dd>Pause mission</dd></div>
+            </dl>
+            <p class="controls-card__note">Controls are proposed and will activate with the game systems.</p>
+          </section>
+
+          <section class="state-panel panel" aria-label="Game state presentation">
+            <div class="panel__head"><span class="panel__number">04 / SYSTEM STATES</span></div>
+            <div class="state-list">
+              <div><span class="state-list__icon state-list__icon--amber" aria-hidden="true">Ⅱ</span><span><b>PAUSED</b><small>Operations suspended</small></span><span class="state-list__marker">—</span></div>
+              <div><span class="state-list__icon" aria-hidden="true">✓</span><span><b>VICTORY</b><small>Survey complete</small></span><span class="state-list__marker">—</span></div>
+              <div><span class="state-list__icon state-list__icon--warn" aria-hidden="true">!</span><span><b>GAME OVER</b><small>Operation terminated</small></span><span class="state-list__marker">—</span></div>
+            </div>
+          </section>
+        </aside>
+      </section>
+
+      <footer class="footer-bar">
+        <span><i class="footer-bar__dot" aria-hidden="true"></i> G1129 <b>·</b> GRANARY BOLOMETER</span>
+        <span>INDUSTRIAL THERMAL SURVEY SYSTEM <b>///</b> PHASE 02</span>
+        <span>© FIELD SYSTEMS <b>—</b> TRAINING INTERFACE</span>
+      </footer>
+    </main>
+  </body>
+</html>
